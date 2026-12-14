@@ -468,7 +468,21 @@ function endSession(early){
   $('#st-body').innerHTML=`<div class="flash" style="cursor:default"><img src="wikaji.jpg" alt="Wikaji" style="width:110px;height:146px;object-fit:cover;border-radius:18px"><div class="q">${early&&total===0?'また今度な！':'おつかれさま！'}</div><div class="a">${total?`覚えた・正解 ${s.ok}　まだ・不正解 ${s.ng}`:''}</div><div class="root">今日の勉強時間 ${esc(fmtMin(S.days[creditDay()]||0))}</div></div><div class="big2"><button class="ghost" id="e-home">ホームへ</button><button class="pri" id="e-again">もう一回</button></div>`;
   $('#st-prog').style.width='100%';
   $('#e-home').onclick=()=>go('home');$('#e-again').onclick=()=>start(s.mode)}
-function speak(t){try{const u=new SpeechSynthesisUtterance(t.replace(/\(.*?\)/g,''));u.lang='fil-PH';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+let VO=null,VOok=false;
+function pickVoice(){try{const vs=speechSynthesis.getVoices();if(!vs.length)return;VOok=true;const L=v=>(v.lang||'').toLowerCase().replace('_','-');
+for(const pre of ['fil','tl','id','ms','es']){const v=vs.find(v=>L(v).startsWith(pre));if(v){VO=v;return}}VO=null}catch(e){}}
+try{if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}}catch(e){}
+function speak(t){
+  if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){toast('この端末は読み上げに対応してへんみたい');return}
+  try{if(!VOok)pickVoice();
+    const u=new SpeechSynthesisUtterance(t.replace(/\(.*?\)/g,'').replace(/\//g,'、'));
+    if(VO){u.voice=VO;u.lang=VO.lang}else u.lang='fil-PH';
+    u.rate=.85;u.volume=1;
+    let started=false;u.onstart=()=>{started=true};
+    if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();
+    speechSynthesis.resume();speechSynthesis.speak(u);
+    setTimeout(()=>{if(!started&&!speechSynthesis.speaking)toast('音が出えへん時は、マナーモード(消音)を解除して音量を上げてな')},1500);
+  }catch(e){toast('読み上げできへんかった')}}
 const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z]/g,'');
 function accepts(ans,w){const a=norm(ans);if(!a)return false;const alts=new Set([w]);w.split('/').forEach(x=>alts.add(x));
   alts.forEach(x=>{alts.add(x.replace(/\(.*?\)/g,''));(x.match(/\((.*?)\)/g)||[]).forEach(p=>alts.add(p.slice(1,-1)));alts.add(x.replace(/[()]/g,''))});
