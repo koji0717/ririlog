@@ -161,7 +161,12 @@ nav button.on{color:var(--red)}
 .cal .d.fut{color:var(--line)}
 .calnav{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .calnav button{min-width:44px;background:transparent;border:2px solid var(--line)}
-.wk i.lw{background:var(--blue)}
+.lwhead{display:flex;align-items:baseline;gap:6px;margin:-4px 0 6px}
+.lwhead b{font-size:40px;line-height:1;font-weight:800}
+.lwhead .plus{margin-left:8px;background:color-mix(in srgb,var(--ok) 16%,var(--bg));color:var(--ok);border-radius:999px;padding:3px 10px;font-weight:800;font-size:14px}
+.lwchart{position:relative}
+.lwchart svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
+.lwchart .tip{position:absolute;top:0;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:4px 10px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}
 .ov{position:fixed;inset:0;z-index:50;background:rgba(15,10,25,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .dlg{background:var(--bg);border-radius:22px;padding:20px;width:100%;max-width:520px;max-height:88vh;overflow:auto}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:700;max-width:90vw;text-align:center}
@@ -309,9 +314,10 @@ nav button.on{color:var(--red)}
       </div>
     </section>
     <section class="sec" style="padding-top:0">
-      <h2>この7日間に覚えた単語</h2>
-      <p class="small mute" id="me-lwsum" style="margin:-4px 0 8px"></p>
-      <div class="wk" id="me-lw"></div>
+      <h2>覚えた単語の合計</h2>
+      <div class="lwhead"><b id="me-lwn">0</b><span>語</span><span class="plus" id="me-lwp"></span></div>
+      <div class="lwchart" id="me-lw"></div>
+      <p class="small mute" style="margin-top:4px">一度でも✓をつけた単語の数やで。減ることはないから安心してな。</p>
     </section>
     <section class="sec" style="padding-top:0">
       <h2>連続記録カレンダー</h2>
@@ -642,14 +648,12 @@ function admin(){
 /* ---- me ---- */
 function weekSummary(){const t=creditDay();let sec=0,dd=0;for(let i=0;i<7;i++){const d=addDays(t,-i);sec+=S.days[d]||0;if(done(d))dd++}
   const k=V.filter(w=>known(w.id)).length;
-  return `RiriLog 今週のまとめ（${addDays(t,-6).slice(5).replace('-','/')}〜${t.slice(5).replace('-','/')}）\n勉強時間：${fmtMin(sec)}\nクリアした日：${dd}日 / 7日\n連続記録：${streak()}日\nポイント：${balance()}pt\nこの7日間に覚えた単語：${[...Array(7)].reduce((a,_,i)=>a+((S.learned||{})[addDays(t,-i)]||0),0)}語\n覚えた単語（合計）：${k}語`}
+  return `RiriLog 今週のまとめ（${addDays(t,-6).slice(5).replace('-','/')}〜${t.slice(5).replace('-','/')}）\n勉強時間：${fmtMin(sec)}\nクリアした日：${dd}日 / 7日\n連続記録：${streak()}日\nポイント：${balance()}pt\nこの7日間に覚えた単語：${[...Array(7)].reduce((a,_,i)=>a+((S.learned||{})[addDays(t,-i)]||0),0)}語\n覚えた単語の合計：${learnedTotal()}語`}
 function renderMe(){
   const t=creditDay();const arr=[...Array(7)].map((_,i)=>addDays(t,i-6));const mx=Math.max(3600,...arr.map(d=>S.days[d]||0));
   const wd='日月火水木金土';
   $('#me-wk').innerHTML=arr.map(d=>{const s=S.days[d]||0;const [y,m,dd]=d.split('-').map(Number);return `<div><span style="color:var(--ink);font-weight:700">${Math.floor(s/60)}</span><i class="${s>=GOAL?'done':''}" style="height:${Math.max(2,s/mx*100)}%"></i>${wd[new Date(y,m-1,dd).getDay()]}</div>`}).join('');
-  const lw=arr.map(d=>(S.learned||{})[d]||0),lmx=Math.max(5,...lw),ltot=lw.reduce((a,b)=>a+b,0);
-  $('#me-lwsum').textContent=`合計 ${ltot}語（はじめて✓をつけた単語の数）`;
-  $('#me-lw').innerHTML=arr.map((d,i)=>{const [y,m,dd]=d.split('-').map(Number);return `<div><span style="color:var(--ink);font-weight:700">${lw[i]}</span><i class="lw" style="height:${Math.max(2,lw[i]/lmx*100)}%"></i>${wd[new Date(y,m-1,dd).getDay()]}</div>`}).join('');
+  renderLearned();
   renderCal();
   const st=streak();if(st>(S.best||0)){S.best=st;save()}
   $('#me-best').textContent=(S.best||0)+'日';$('#me-total').textContent=fmtMin(Object.values(S.days).reduce((a,b)=>a+b,0));
@@ -658,6 +662,35 @@ function renderMe(){
   $('#c-list').innerHTML=S.custom.map(c=>`<div class="rw"><div><b>${esc(c.w)}</b><span class="small mute">${esc(c.m)}${c.r?'・語根 '+esc(c.r):''}</span></div><button class="ghost" data-d="${c.id}">削除</button></div>`).join('');
   $('#c-list').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>ask('この単語を削除する？','削除する',()=>{S.custom=S.custom.filter(c=>c.id!==+b.dataset.d);save();buildData(RAW);renderMe()}));
 }
+const learnedTotal=()=>Object.values(S.words).filter(w=>w&&w.L).length;
+function renderLearned(){
+  const t=creditDay(),L=S.learned||{},tot=learnedTotal();
+  const keys=[...Object.keys(L),...Object.keys(S.days)].filter(d=>d<=t).sort();
+  let start=keys[0]||t;if(dayDiff(start,t)<6)start=addDays(t,-6);if(dayDiff(start,t)>29)start=addDays(t,-29);
+  const n=dayDiff(start,t)+1,days=[...Array(n)].map((_,i)=>addDays(start,i));
+  // 合計から逆算：その日の終わりの合計 = 今の合計 − その日より後に増えた分
+  const after=d=>Object.keys(L).filter(k=>k>d).reduce((a,k)=>a+L[k],0);
+  const vals=days.map(d=>Math.max(0,tot-after(d)));
+  $('#me-lwn').textContent=tot;const td=L[t]||0;$('#me-lwp').textContent=td?`今日 +${td}`:'';$('#me-lwp').classList.toggle('hide',!td);
+  const W=320,H=150,pl=4,pr=4,pt=14,pb=22,mx=Math.max(10,...vals),x=i=>pl+(n===1?0:i/(n-1))*(W-pl-pr),y=v=>pt+(1-v/mx)*(H-pt-pb);
+  const pts=vals.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+  const md=d=>{const [,m,dd]=d.split('-').map(Number);return `${m}/${dd}`};
+  $('#me-lw').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="覚えた単語の合計の推移。${md(days[0])}から${md(t)}まで、今は${tot}語">
+    <line x1="${pl}" x2="${W-pr}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)" stroke-width="1"/>
+    <line x1="${pl}" x2="${W-pr}" y1="${y(mx)}" y2="${y(mx)}" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
+    <text x="${pl}" y="${y(mx)-4}" font-size="10" fill="var(--mute)">${mx}語</text>
+    <polygon points="${x(0)},${y(0)} ${pts.join(' ')} ${x(n-1)},${y(0)}" fill="color-mix(in srgb,var(--blue) 18%,transparent)"/>
+    <polyline points="${pts.join(' ')}" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${x(n-1)}" cy="${y(vals[n-1])}" r="5" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"/>
+    <circle id="lw-dot" r="5" fill="var(--bg)" stroke="var(--blue)" stroke-width="2" visibility="hidden"/>
+    <text x="${pl}" y="${H-6}" font-size="11" fill="var(--mute)">${md(days[0])}</text>
+    <text x="${W-pr}" y="${H-6}" text-anchor="end" font-size="11" fill="var(--mute)">今日</text>
+  </svg><div class="tip hide" id="lw-tip"></div>`;
+  const svg=$('#me-lw svg'),tip=$('#lw-tip'),dot=$('#lw-dot');
+  const show=e=>{const r=svg.getBoundingClientRect();const fx=(e.clientX-r.left)/r.width*W;let i=Math.round((fx-pl)/(W-pl-pr)*(n-1));i=Math.max(0,Math.min(n-1,i||0));
+    dot.setAttribute('cx',x(i));dot.setAttribute('cy',y(vals[i]));dot.setAttribute('visibility','visible');
+    tip.textContent=`${md(days[i])}　${vals[i]}語`;tip.style.left=Math.max(50,Math.min(r.width-50,x(i)/W*r.width))+'px';tip.classList.remove('hide')};
+  svg.onpointerdown=svg.onpointermove=show;svg.onpointerleave=()=>{tip.classList.add('hide');dot.setAttribute('visibility','hidden')}}
 let calM=null;
 function renderCal(){const t=creditDay();if(!calM)calM=t.slice(0,7);const [y,m]=calM.split('-').map(Number);
   $('#cal-t').textContent=`${y}年${m}月`;const first=new Date(y,m-1,1).getDay(),nd=new Date(y,m,0).getDate();
