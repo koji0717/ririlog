@@ -185,7 +185,7 @@ nav button.on{color:var(--red)}
           <div class="streakbox"><div class="sun" id="h-sun">0</div><div><b id="h-streak">0日連続</b><span id="h-ssub"></span></div></div>
           <div class="bubble" id="bubble">読み込み中…</div>
         </div>
-        <img class="mascot" src="wikaji.jpg" alt="Wikaji">
+        <img class="mascot" id="h-mascot" src="mascot/wikaji-normal.jpg" alt="マスコット" role="button" tabindex="0" title="タップで交代">
       </div>
       <div class="stats">
         <div class="stat"><span>最高記録</span><b id="h-best">0日</b></div>
@@ -439,15 +439,29 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v)
 
 /* ---- home ---- */
 function presetStat(p){const ids=p.lessons.flatMap(c=>(lesBy(c)||{ids:[]}).ids);const k=ids.filter(known).length;return {n:ids.length,k}}
+/* ---- mascots: その場でランダムにキャラを選んで、場面に合った表情を出す ---- */
+const CHARS=['wikaji','c2','c3','c4'];
+const MOODMAP={c4:{normal:'joy',fire:'joy'}};
+let lastChar='';
+function pickChar(){const c=CHARS.filter(x=>x!==lastChar);lastChar=c[Math.floor(Math.random()*c.length)];return lastChar}
+function mascotSrc(mood,ch){ch=ch||pickChar();if(mood!=='angry'&&mood!=='sad'&&Math.random()<0.1)mood='funny';
+  if(ch==='c4'&&mood==='normal'&&Math.random()<0.3)mood=['surprise','sleepy'][Math.floor(Math.random()*2)];
+  const m=(MOODMAP[ch]||{})[mood]||mood;return `mascot/${ch}-${m}.jpg`}
+function homeMood(){const t=creditDay(),today=S.days[t]||0,h=new Date().getHours();
+  if(today>=GOAL)return 'joy';if(today>0)return 'fire';if(h>=21||h<1)return streak()>0?'angry':'fire';
+  const y=addDays(t,-1);if(!done(y)&&done(addDays(y,-1)))return 'sad';return 'normal'}
+function setHomeMascot(){const im=$('#h-mascot');if(im)im.src=mascotSrc(homeMood())}
 function streakLine(s){const M={1:'1日目クリア！ここからやで。',2:'2日連続！明日も待ってるで。',3:'3日連続！ええ調子やん。',5:'5日連続！もう習慣になってきたな。',7:'1週間連続！ほんまにすごいやん！',10:'10日連続！二ケタ突入や！',14:'2週間連続！えらすぎる。',21:'3週間連続！止まらへんな。',30:'30日連続！1か月やで、尊敬するわ。',50:'50日連続！もう達人やん。',100:'100日連続！！伝説や！',365:'365日連続！1年間ずっと…ほんまにおめでとう！'};
   return M[s]||(s%100===0?`${s}日連続！ほんまにすごい！`:`${s}日連続！今日もえらいなぁ。`)}
 function celebrate(s){const el=document.createElement('div');el.className='cele';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
-  el.innerHTML=`<img src="wikaji.jpg" alt="Wikaji"><div class="lbl">今日のぶんクリア！</div><div class="num" id="cl-n">${Math.max(0,s-1)}</div><div class="lbl">日連続</div><div class="msg">${esc(streakLine(s))}</div><button id="cl-x">つづける</button>`;
+  el.innerHTML=`<img src="${mascotSrc('joy')}" alt="大喜びのマスコット"><div class="lbl">今日のぶんクリア！</div><div class="num" id="cl-n">${Math.max(0,s-1)}</div><div class="lbl">日連続</div><div class="msg">${esc(streakLine(s))}</div><button id="cl-x">つづける</button>`;
   document.body.appendChild(el);const n=el.querySelector('#cl-n');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   setTimeout(()=>{n.textContent=s;if(!reduce){n.classList.remove('bump');void n.offsetWidth;n.classList.add('bump')}},reduce?0:900);
   const b=el.querySelector('#cl-x');b.onclick=()=>el.remove();b.focus()}
+function endMascot(s,early){const tot=s.ok+s.ng;if(!tot)return mascotSrc('normal');const r=s.ok/tot;return mascotSrc(r>=.8?'joy':r>=.5?'normal':'fire')}
 function renderHome(){
+  setHomeMascot();
   const s=streak(),today=S.days[creditDay()]||0,mins=Math.floor(today/60);
   const dn=today>=GOAL;$('#h-sun').textContent=s;$('#h-sun').classList.toggle('off',!dn);$('#h-streak').textContent=s+'日連続';
   $('#h-ssub').textContent=dn?'今日もクリア済み！':s?'今日やったら'+(s+1)+'日になるで':'今日から始めよ！';$('#h-best').textContent=Math.max(S.best||0,s)+'日';$('#h-today').textContent=fmtMin(today);
@@ -460,7 +474,7 @@ function renderHome(){
   if(today>=GOAL)msg=streakLine(s);
   else if(today>0)msg=s?`${s}日連続まで、あと${Math.max(1,15-mins)}分やで！`:`あと${Math.max(1,15-mins)}分で今日のぶんクリアやで。`;
   else if(s>0)msg=late?`まだ今日やってへんで！\n${s}日連続が切れてまう〜。15分だけやろ！`:`${s}日連続中！今日も15分やって${s+1}日目にしよ！`;
-  else msg='今日から連続記録スタートしよ！15分だけやってみよ！';
+  else msg=homeMood()==='sad'?'連続記録、昨日で切れてしもた…。\nでも大丈夫、また今日から積も！':'今日から連続記録スタートしよ！15分だけやってみよ！';
   if(up){const d=dayDiff(t,up.date);const ps=presetStat(up);msg+=d===0?`\n今日は「${up.name}」本番！がんばれ！`:`\n「${up.name}」まであと${d}日、残り${ps.n-ps.k}語。`}
   $('#bubble').textContent=msg;$('#bubble').style.whiteSpace='pre-line';
   $('#h-presets').innerHTML=S.presets.length?S.presets.map((p,i)=>{const ps=presetStat(p);const d=p.date?dayDiff(t,p.date):null;
@@ -529,7 +543,7 @@ function endSession(early){
   if(!sess)return;const s=sess;sess=null;save();
   const total=s.ok+s.ng;
   view='study';
-  $('#st-body').innerHTML=`<div class="flash" style="cursor:default"><img src="wikaji.jpg" alt="Wikaji" style="width:110px;height:146px;object-fit:cover;border-radius:18px"><div class="q">${early&&total===0?'また今度な！':'おつかれさま！'}</div><div class="a">${total?`覚えた・正解 ${s.ok}　まだ・不正解 ${s.ng}`:''}</div><div class="root">今日の勉強時間 ${esc(fmtMin(S.days[creditDay()]||0))}</div></div><div class="big2"><button class="ghost" id="e-home">ホームへ</button><button class="pri" id="e-again">もう一回</button></div>`;
+  $('#st-body').innerHTML=`<div class="flash" style="cursor:default"><img src="${endMascot(s,early)}" alt="マスコット" style="width:110px;height:146px;object-fit:cover;border-radius:18px"><div class="q">${early&&total===0?'また今度な！':'おつかれさま！'}</div><div class="a">${total?`覚えた・正解 ${s.ok}　まだ・不正解 ${s.ng}`:''}</div><div class="root">今日の勉強時間 ${esc(fmtMin(S.days[creditDay()]||0))}</div></div><div class="big2"><button class="ghost" id="e-home">ホームへ</button><button class="pri" id="e-again">もう一回</button></div>`;
   $('#st-prog').style.width='100%';
   $('#e-home').onclick=()=>go('home');$('#e-again').onclick=()=>start(s.mode)}
 let VO=null,VOok=false;
@@ -617,7 +631,7 @@ function renderReward(){
   $('#r-tix').innerHTML=S.vouchers.length?[...S.vouchers].reverse().map(v=>`<div class="rw ${v.used?'used':''}"><div><b>${esc(v.name)}</b><span class="small mute">No.${pad(v.no).padStart(4,'0')}・${esc(v.date.replace(/-/g,'/'))}・${v.used?'使用済み':'未使用'}</span></div><button class="ghost" data-id="${v.id}">券を見る</button></div>`).join(''):'<p class="mute small">まだ交換した券はないで。</p>';
   $('#r-tix').querySelectorAll('button').forEach(x=>x.onclick=()=>showTicket(S.vouchers.find(v=>v.id===+x.dataset.id)));
 }
-function showTicket(v){modal(`<div class="ticket"><img src="wikaji.jpg" alt="Wikaji"><div class="small">RiriLog ご褒美券</div><div class="nm">${esc(v.name)}</div><div class="no">No.${String(v.no).padStart(4,'0')}　${esc(v.date.replace(/-/g,'/'))}　${v.cost}pt</div><div style="margin-top:10px;font-weight:800">${v.used?'使用済み':'この画面を見せてな'}</div></div><button class="ghost" id="t-x" style="width:100%;margin-top:12px">閉じる</button>`,ov=>ov.querySelector('#t-x').onclick=closeM)}
+function showTicket(v){modal(`<div class="ticket"><img src="${mascotSrc('joy')}" alt="マスコット"><div class="small">RiriLog ご褒美券</div><div class="nm">${esc(v.name)}</div><div class="no">No.${String(v.no).padStart(4,'0')}　${esc(v.date.replace(/-/g,'/'))}　${v.cost}pt</div><div style="margin-top:10px;font-weight:800">${v.used?'使用済み':'この画面を見せてな'}</div></div><button class="ghost" id="t-x" style="width:100%;margin-top:12px">閉じる</button>`,ov=>ov.querySelector('#t-x').onclick=closeM)}
 
 /* ---- secret admin ---- */
 let taps=[];
@@ -691,6 +705,8 @@ function renderLearned(){
     dot.setAttribute('cx',x(i));dot.setAttribute('cy',y(vals[i]));dot.setAttribute('visibility','visible');
     tip.textContent=`${md(days[i])}　${vals[i]}語`;tip.style.left=Math.max(50,Math.min(r.width-50,x(i)/W*r.width))+'px';tip.classList.remove('hide')};
   svg.onpointerdown=svg.onpointermove=show;svg.onpointerleave=()=>{tip.classList.add('hide');dot.setAttribute('visibility','hidden')}}
+{const im=$('#h-mascot');const re=()=>{im.src=mascotSrc(homeMood())};im.addEventListener('click',re);im.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();re()}})}
+setTimeout(()=>{['normal','joy','fire','angry','sad','funny'].forEach(m=>CHARS.forEach(c=>{const i=new Image();i.src=`mascot/${c}-${(MOODMAP[c]||{})[m]||m}.jpg`}))},3000);
 let calM=null;
 function renderCal(){const t=creditDay();if(!calM)calM=t.slice(0,7);const [y,m]=calM.split('-').map(Number);
   $('#cal-t').textContent=`${y}年${m}月`;const first=new Date(y,m-1,1).getDay(),nd=new Date(y,m,0).getDate();
