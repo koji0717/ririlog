@@ -423,7 +423,8 @@ const missTag=id=>`<span class="miss">${wcount(id)}回目のまちがい</span>`
 function mark(id,ok){const o=S.words[id]||{s:0,c:0,w:0,t:0};if(ok&&o.s!==1&&!o.L){o.L=1;const d=creditDay();S.learned[d]=(S.learned[d]||0)+1}o.s=ok?1:-1;ok?o.c++:o.w++;o.t=Date.now();S.words[id]=o;save()}
 
 /* ---- toast & modal ---- */
-let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>t.classList.add('hide'),2600)}
+let tt;function toast(m,ms=2600){missToast=false;const t=$('#toast');t.textContent=m;t.classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>t.classList.add('hide'),ms)}
+let missToast=false;const hideMiss=()=>{if(missToast){missToast=false;clearTimeout(tt);$('#toast').classList.add('hide')}};
 function modal(html,bind){const m=$('#modal');m.innerHTML=`<div class="ov"><div class="dlg" role="dialog" aria-modal="true">${html}</div></div>`;const ov=m.firstChild;ov.addEventListener('click',e=>{if(e.target===ov)closeM()});bind&&bind(ov);const f=ov.querySelector('input,button');f&&f.focus()}
 const closeM=()=>{$('#modal').innerHTML=''};
 function ask(msg,yes,fn){modal(`<p style="font-weight:700;font-size:17px;margin-top:0">${esc(msg)}</p><div class="big2"><button class="ghost" id="q-no">やめとく</button><button class="pri" id="q-yes">${esc(yes)}</button></div>`,ov=>{ov.querySelector('#q-no').onclick=closeM;ov.querySelector('#q-yes').onclick=()=>{closeM();fn()}})}
@@ -582,7 +583,7 @@ function renderStudy(){
     B.innerHTML=`<button class="flash" id="fc"><div class="les-t">${esc(lt)}</div>${front}${back}</button>
       <div class="big2 ${s.flip?'':'hide'}"><button class="ngb" id="c-ng">× まだ</button><button class="okb" id="c-ok">✓ 覚えた</button></div>
       <div class="row" style="justify-content:center;margin-top:12px"><button class="ghost" id="c-sp">発音を聞く</button></div>`;
-    $('#fc').onclick=()=>{s.flip=!s.flip;renderStudy()};
+    $('#fc').onclick=()=>{hideMiss();s.flip=!s.flip;renderStudy()};
     $('#c-sp').onclick=()=>speak(w.w);
     if(s.flip){$('#c-ng').onclick=()=>next(false);$('#c-ok').onclick=()=>next(true)}
   }else if(s.mode==='write'||(s.mode==='drill'&&S.opt.drill==='type')){
@@ -605,7 +606,7 @@ function renderStudy(){
   }
 }
 function fbHtml(ok,w,choice){return ok?`<div class="fb ok">正解！<span class="ans">${esc(w.w)}</span></div>`:`<div class="fb ng">${choice?'ざんねん、正解は':'正解は'}<span class="ans">${esc(w.w)}</span>${w.r?`<span class="small mute">語根 ${esc(w.r)}</span>`:''}${missTag(w.id)}${choice?'':'<button class="ghost" id="ovr" style="margin-top:8px;min-height:40px;font-size:14px">合ってた（正解にする）</button>'}</div>`}
-function next(ok){const s=sess;ok?s.ok++:s.ng++;mark(s.ids[s.i],ok);if(!ok)toast(`${wcount(s.ids[s.i])}回目のまちがい`);s.i++;s.flip=false;renderStudy()}
+function next(ok){const s=sess;hideMiss();ok?s.ok++:s.ng++;mark(s.ids[s.i],ok);if(!ok){toast(`さっきの単語：${wcount(s.ids[s.i])}回目のまちがい`,1500);missToast=true}s.i++;s.flip=false;renderStudy()}
 
 /* ---- timer ---- */
 let lastAct=0;
