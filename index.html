@@ -137,6 +137,31 @@ nav button{background:none;border-radius:0;font-size:13px;padding:8px 0 10px;dis
 nav button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--red)}
 /* modal / toast */
+.streakbox{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.sun{width:72px;height:72px;border-radius:50%;background:var(--sun);color:#2a1f00;display:grid;place-items:center;font-weight:800;font-size:34px;line-height:1;flex:none;box-shadow:0 0 0 6px rgba(255,198,58,.35)}
+.sun.off{background:rgba(255,255,255,.22);color:#fff;box-shadow:none}
+.streakbox b{display:block;font-size:26px;line-height:1.15;font-weight:800}
+.streakbox span{font-size:14px;opacity:.92}
+.cele{position:fixed;inset:0;z-index:70;background:var(--red);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center}
+.cele::before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;background:var(--sun);opacity:.9;right:-170px;bottom:-170px}
+.cele>*{position:relative}
+.cele img{width:150px;height:200px;object-fit:cover;border-radius:24px;border:5px solid #fff;background:#f7efe2}
+.cele .num{font-size:96px;font-weight:800;line-height:1;color:var(--sun);text-shadow:0 3px 0 rgba(0,0,0,.15)}
+.cele .lbl{font-size:26px;font-weight:800}
+.cele .msg{font-size:17px;font-weight:700;max-width:320px}
+.cele button{background:#fff;color:var(--red);min-width:220px;min-height:54px;font-size:18px;margin-top:14px}
+@media (prefers-reduced-motion:no-preference){.cele img{animation:pop .6s ease-out}.cele .num.bump{animation:bump .5s ease-out}}
+@keyframes pop{from{transform:scale(.6) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes bump{40%{transform:scale(1.35)}100%{transform:none}}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal .h{font-size:12px;color:var(--mute);padding:4px 0}
+.cal .d{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:14px;position:relative;overflow:hidden}
+.cal .d.on{background:url(wikaji.jpg) center 20%/cover;color:#fff;font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.8);box-shadow:0 0 0 2px var(--sun) inset}
+.cal .d.today{outline:2px solid var(--red);outline-offset:1px}
+.cal .d.fut{color:var(--line)}
+.calnav{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.calnav button{min-width:44px;background:transparent;border:2px solid var(--line)}
+.wk i.lw{background:var(--blue)}
 .ov{position:fixed;inset:0;z-index:50;background:rgba(15,10,25,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .dlg{background:var(--bg);border-radius:22px;padding:20px;width:100%;max-width:520px;max-height:88vh;overflow:auto}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:700;max-width:90vw;text-align:center}
@@ -152,12 +177,13 @@ nav button.on{color:var(--red)}
       <button class="logo" id="logo" aria-label="RiriLog">Riri<b>Log</b></button>
       <div class="heromain">
         <div>
+          <div class="streakbox"><div class="sun" id="h-sun">0</div><div><b id="h-streak">0日連続</b><span id="h-ssub"></span></div></div>
           <div class="bubble" id="bubble">読み込み中…</div>
         </div>
         <img class="mascot" src="wikaji.jpg" alt="Wikaji">
       </div>
       <div class="stats">
-        <div class="stat"><span>連続記録</span><b id="h-streak">0日</b></div>
+        <div class="stat"><span>最高記録</span><b id="h-best">0日</b></div>
         <div class="stat"><span>今日</span><b id="h-today">0分</b><div class="gauge"><i id="h-gauge" style="width:0%"></i></div></div>
         <div class="stat"><span>ポイント</span><b id="h-pt">0</b></div>
       </div>
@@ -283,6 +309,17 @@ nav button.on{color:var(--red)}
       </div>
     </section>
     <section class="sec" style="padding-top:0">
+      <h2>この7日間に覚えた単語</h2>
+      <p class="small mute" id="me-lwsum" style="margin:-4px 0 8px"></p>
+      <div class="wk" id="me-lw"></div>
+    </section>
+    <section class="sec" style="padding-top:0">
+      <h2>連続記録カレンダー</h2>
+      <div class="calnav"><button id="cal-p" aria-label="前の月">‹</button><b id="cal-t"></b><button id="cal-n" aria-label="次の月">›</button></div>
+      <div class="cal" id="cal"></div>
+      <p class="small mute" style="margin-top:8px">15分クリアした日にWikajiのスタンプがつくで。</p>
+    </section>
+    <section class="sec" style="padding-top:0">
       <h2>覚えた単語</h2>
       <div id="me-secs"></div>
     </section>
@@ -340,9 +377,9 @@ const fmtMin=s=>{const m=Math.floor(s/60);return m>=60?`${Math.floor(m/60)}時�
 
 let store=null;try{store=window.localStorage;store.setItem('ririlog-t','1');store.removeItem('ririlog-t')}catch(e){store=null}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-const blank=()=>({v:2,words:{},days:{},sel:[],presets:[],custom:[],rewards:[],vouchers:[],bonus:0,pin:'',best:0,opt:{order:'mix',n:20,dir:'tj',drill:'choice'}});
+const blank=()=>({v:2,words:{},days:{},sel:[],presets:[],custom:[],rewards:[],vouchers:[],bonus:0,pin:'',best:0,learned:{},opt:{order:'mix',n:20,dir:'tj',drill:'choice'}});
 let S=blank();
-const load=()=>{try{const t=store&&store.getItem(KEY);if(t){const o=JSON.parse(t);S=Object.assign(blank(),o);S.opt=Object.assign(blank().opt,o.opt||{});if(!(o.v>=2)){S.opt.dir='tj';S.v=2}}}catch(e){}};
+const load=()=>{try{const t=store&&store.getItem(KEY);if(t){const o=JSON.parse(t);S=Object.assign(blank(),o);S.opt=Object.assign(blank().opt,o.opt||{});if(!(o.v>=2)){S.opt.dir='tj';S.v=2}Object.values(S.words).forEach(w=>{if(w&&w.s===1)w.L=1})}}catch(e){}};
 const save=()=>{try{store&&store.setItem(KEY,JSON.stringify(S))}catch(e){}};
 load();
 
@@ -377,7 +414,7 @@ const st=id=>S.words[id]||null;
 const known=id=>(S.words[id]||{}).s===1;
 const wcount=id=>(S.words[id]||{}).w||0;
 const missTag=id=>`<span class="miss">${wcount(id)}回目のまちがい</span>`;
-function mark(id,ok){const o=S.words[id]||{s:0,c:0,w:0,t:0};o.s=ok?1:-1;ok?o.c++:o.w++;o.t=Date.now();S.words[id]=o;save()}
+function mark(id,ok){const o=S.words[id]||{s:0,c:0,w:0,t:0};if(ok&&o.s!==1&&!o.L){o.L=1;const d=creditDay();S.learned[d]=(S.learned[d]||0)+1}o.s=ok?1:-1;ok?o.c++:o.w++;o.t=Date.now();S.words[id]=o;save()}
 
 /* ---- toast & modal ---- */
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>t.classList.add('hide'),2600)}
@@ -396,17 +433,28 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v)
 
 /* ---- home ---- */
 function presetStat(p){const ids=p.lessons.flatMap(c=>(lesBy(c)||{ids:[]}).ids);const k=ids.filter(known).length;return {n:ids.length,k}}
+function streakLine(s){const M={1:'1日目クリア！ここからやで。',2:'2日連続！明日も待ってるで。',3:'3日連続！ええ調子やん。',5:'5日連続！もう習慣になってきたな。',7:'1週間連続！ほんまにすごいやん！',10:'10日連続！二ケタ突入や！',14:'2週間連続！えらすぎる。',21:'3週間連続！止まらへんな。',30:'30日連続！1か月やで、尊敬するわ。',50:'50日連続！もう達人やん。',100:'100日連続！！伝説や！',365:'365日連続！1年間ずっと…ほんまにおめでとう！'};
+  return M[s]||(s%100===0?`${s}日連続！ほんまにすごい！`:`${s}日連続！今日もえらいなぁ。`)}
+function celebrate(s){const el=document.createElement('div');el.className='cele';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
+  el.innerHTML=`<img src="wikaji.jpg" alt="Wikaji"><div class="lbl">今日のぶんクリア！</div><div class="num" id="cl-n">${Math.max(0,s-1)}</div><div class="lbl">日連続</div><div class="msg">${esc(streakLine(s))}</div><button id="cl-x">つづける</button>`;
+  document.body.appendChild(el);const n=el.querySelector('#cl-n');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(()=>{n.textContent=s;if(!reduce){n.classList.remove('bump');void n.offsetWidth;n.classList.add('bump')}},reduce?0:900);
+  const b=el.querySelector('#cl-x');b.onclick=()=>el.remove();b.focus()}
 function renderHome(){
   const s=streak(),today=S.days[creditDay()]||0,mins=Math.floor(today/60);
-  $('#h-streak').textContent=s+'日';$('#h-today').textContent=fmtMin(today);
+  const dn=today>=GOAL;$('#h-sun').textContent=s;$('#h-sun').classList.toggle('off',!dn);$('#h-streak').textContent=s+'日連続';
+  $('#h-ssub').textContent=dn?'今日もクリア済み！':s?'今日やったら'+(s+1)+'日になるで':'今日から始めよ！';$('#h-best').textContent=Math.max(S.best||0,s)+'日';$('#h-today').textContent=fmtMin(today);
   $('#h-gauge').style.width=Math.min(100,today/GOAL*100)+'%';$('#h-pt').textContent=balance();
   $('#h-warn').classList.toggle('hide',!!store);
   const t=ymd(new Date());
   const up=S.presets.filter(p=>p.date&&dayDiff(t,p.date)>=0).sort((a,b)=>a.date<b.date?-1:1)[0];
   let msg;
-  if(today>=GOAL)msg=s>1?`今日のぶんクリア！連続${s}日、えらいなぁ。`:'今日のぶんクリア！明日も続けよな。';
-  else if(today>0)msg=`あと${Math.max(1,15-mins)}分で今日のぶんクリアやで。`;
-  else msg=s>0?`連続${s}日つづいてるで。今日も15分だけやろ！`:'今日はまだやで。15分だけやってみよ！';
+  const late=new Date().getHours()>=21||new Date().getHours()<1;
+  if(today>=GOAL)msg=streakLine(s);
+  else if(today>0)msg=s?`${s}日連続まで、あと${Math.max(1,15-mins)}分やで！`:`あと${Math.max(1,15-mins)}分で今日のぶんクリアやで。`;
+  else if(s>0)msg=late?`まだ今日やってへんで！\n${s}日連続が切れてまう〜。15分だけやろ！`:`${s}日連続中！今日も15分やって${s+1}日目にしよ！`;
+  else msg='今日から連続記録スタートしよ！15分だけやってみよ！';
   if(up){const d=dayDiff(t,up.date);const ps=presetStat(up);msg+=d===0?`\n今日は「${up.name}」本番！がんばれ！`:`\n「${up.name}」まであと${d}日、残り${ps.n-ps.k}語。`}
   $('#bubble').textContent=msg;$('#bubble').style.whiteSpace='pre-line';
   $('#h-presets').innerHTML=S.presets.length?S.presets.map((p,i)=>{const ps=presetStat(p);const d=p.date?dayDiff(t,p.date):null;
@@ -546,7 +594,7 @@ let tick=0;
 setInterval(()=>{
   if(view!=='study'||!sess||document.visibilityState!=='visible'||Date.now()-lastAct>IDLE)return;
   const d=creditDay(),before=S.days[d]||0;S.days[d]=before+1;const after=before+1;
-  if(before<GOAL&&after>=GOAL){const s=streak();if(s>(S.best||0))S.best=s;toast(`今日のぶんクリア！連続${s}日目やで`)}
+  if(before<GOAL&&after>=GOAL){const s=streak();if(s>(S.best||0))S.best=s;save();celebrate(s)}
   {const pa=dayPts(after);if(pa>dayPts(before))toast(`今日 ${pa}pt ゲット！`)}
   if(++tick%10===0)save();
   $('#st-clock').textContent='今日 '+fmtMin(S.days[creditDay()]||0);
@@ -594,11 +642,15 @@ function admin(){
 /* ---- me ---- */
 function weekSummary(){const t=creditDay();let sec=0,dd=0;for(let i=0;i<7;i++){const d=addDays(t,-i);sec+=S.days[d]||0;if(done(d))dd++}
   const k=V.filter(w=>known(w.id)).length;
-  return `RiriLog 今週のまとめ（${addDays(t,-6).slice(5).replace('-','/')}〜${t.slice(5).replace('-','/')}）\n勉強時間：${fmtMin(sec)}\nクリアした日：${dd}日 / 7日\n連続記録：${streak()}日\nポイント：${balance()}pt\n覚えた単語：${k}語`}
+  return `RiriLog 今週のまとめ（${addDays(t,-6).slice(5).replace('-','/')}〜${t.slice(5).replace('-','/')}）\n勉強時間：${fmtMin(sec)}\nクリアした日：${dd}日 / 7日\n連続記録：${streak()}日\nポイント：${balance()}pt\nこの7日間に覚えた単語：${[...Array(7)].reduce((a,_,i)=>a+((S.learned||{})[addDays(t,-i)]||0),0)}語\n覚えた単語（合計）：${k}語`}
 function renderMe(){
   const t=creditDay();const arr=[...Array(7)].map((_,i)=>addDays(t,i-6));const mx=Math.max(3600,...arr.map(d=>S.days[d]||0));
   const wd='日月火水木金土';
   $('#me-wk').innerHTML=arr.map(d=>{const s=S.days[d]||0;const [y,m,dd]=d.split('-').map(Number);return `<div><span style="color:var(--ink);font-weight:700">${Math.floor(s/60)}</span><i class="${s>=GOAL?'done':''}" style="height:${Math.max(2,s/mx*100)}%"></i>${wd[new Date(y,m-1,dd).getDay()]}</div>`}).join('');
+  const lw=arr.map(d=>(S.learned||{})[d]||0),lmx=Math.max(5,...lw),ltot=lw.reduce((a,b)=>a+b,0);
+  $('#me-lwsum').textContent=`合計 ${ltot}語（はじめて✓をつけた単語の数）`;
+  $('#me-lw').innerHTML=arr.map((d,i)=>{const [y,m,dd]=d.split('-').map(Number);return `<div><span style="color:var(--ink);font-weight:700">${lw[i]}</span><i class="lw" style="height:${Math.max(2,lw[i]/lmx*100)}%"></i>${wd[new Date(y,m-1,dd).getDay()]}</div>`}).join('');
+  renderCal();
   const st=streak();if(st>(S.best||0)){S.best=st;save()}
   $('#me-best').textContent=(S.best||0)+'日';$('#me-total').textContent=fmtMin(Object.values(S.days).reduce((a,b)=>a+b,0));
   $('#me-secs').innerHTML=SECS.filter(x=>V.some(w=>w.sec===x.k)).map(x=>{const ws=V.filter(w=>w.sec===x.k);const k=ws.filter(w=>known(w.id)).length;return `<div class="secrow"><span>${esc(x.n)}</span><div class="bar"><i style="width:${k/ws.length*100}%"></i></div><span class="mute" style="text-align:right">${k}/${ws.length}</span></div>`}).join('');
@@ -606,6 +658,14 @@ function renderMe(){
   $('#c-list').innerHTML=S.custom.map(c=>`<div class="rw"><div><b>${esc(c.w)}</b><span class="small mute">${esc(c.m)}${c.r?'・語根 '+esc(c.r):''}</span></div><button class="ghost" data-d="${c.id}">削除</button></div>`).join('');
   $('#c-list').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>ask('この単語を削除する？','削除する',()=>{S.custom=S.custom.filter(c=>c.id!==+b.dataset.d);save();buildData(RAW);renderMe()}));
 }
+let calM=null;
+function renderCal(){const t=creditDay();if(!calM)calM=t.slice(0,7);const [y,m]=calM.split('-').map(Number);
+  $('#cal-t').textContent=`${y}年${m}月`;const first=new Date(y,m-1,1).getDay(),nd=new Date(y,m,0).getDate();
+  let h='日月火水木金土'.split('').map(x=>`<div class="h">${x}</div>`).join('')+'<div></div>'.repeat(first);
+  for(let i=1;i<=nd;i++){const d=`${y}-${pad(m)}-${pad(i)}`;const on=done(d);h+=`<div class="d ${on?'on':''} ${d===t?'today':''} ${d>t?'fut':''}" ${on?`aria-label="${i}日 クリア"`:''}>${i}</div>`}
+  $('#cal').innerHTML=h;$('#cal-n').disabled=calM>=t.slice(0,7)}
+const shiftM=k=>{const [y,m]=calM.split('-').map(Number);const d=new Date(y,m-1+k,1);calM=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;renderCal()};
+$('#cal-p').onclick=()=>shiftM(-1);$('#cal-n').onclick=()=>shiftM(1);
 async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){modal(`<h2>下の文字を長押ししてコピーしてな</h2><textarea readonly style="min-height:200px">${esc(t)}</textarea><button class="pri" id="cp-x" style="width:100%;margin-top:10px">閉じる</button>`,ov=>{ov.querySelector('textarea').select();ov.querySelector('#cp-x').onclick=closeM})}}
 $('#me-copy').onclick=()=>copy(weekSummary(),'コピーしたで。LINEに貼ってな');
 $('#c-add').onclick=()=>{const w=$('#c-w').value.trim(),m=$('#c-m').value.trim(),r=$('#c-r').value.trim();if(!w||!m){toast('タガログ語と意味を入れてな');return}
