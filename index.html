@@ -105,6 +105,8 @@ details.secbox[open] summary::after{content:"－"}
 .choices button.ng{background:var(--ng);border-color:var(--ng);color:#fff}
 .fb{border-radius:16px;padding:12px 14px;margin:10px 0;font-weight:700}
 .fb.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.miss{display:inline-block;background:color-mix(in srgb,var(--ng) 14%,var(--bg));color:var(--ng);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:800;margin-top:6px}
+.fb .miss{display:table;margin-top:8px}
 .fb.ng{background:color-mix(in srgb,var(--ng) 16%,transparent);color:var(--ng)}
 .fb .ans{display:block;color:var(--ink);font-size:20px;margin-top:4px}
 .big2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -212,7 +214,7 @@ nav button.on{color:var(--red)}
       <h2>勉強のしかた</h2>
       <div class="card">
         <div class="mute small">順番</div>
-        <div class="chips" id="o-order" style="margin:6px 0 14px"></div>
+        <div class="chips" id="o-order" style="margin:6px 0 4px"></div><div class="small mute" id="o-cnt" style="margin-bottom:14px"></div>
         <div class="mute small">問題数</div>
         <div class="chips" id="o-n" style="margin:6px 0 14px"></div>
         <div class="mute small">単語カードの向き</div>
@@ -338,9 +340,9 @@ const fmtMin=s=>{const m=Math.floor(s/60);return m>=60?`${Math.floor(m/60)}時�
 
 let store=null;try{store=window.localStorage;store.setItem('ririlog-t','1');store.removeItem('ririlog-t')}catch(e){store=null}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-const blank=()=>({v:1,words:{},days:{},sel:[],presets:[],custom:[],rewards:[],vouchers:[],bonus:0,pin:'',best:0,opt:{order:'mix',n:20,dir:'jt',drill:'choice'}});
+const blank=()=>({v:2,words:{},days:{},sel:[],presets:[],custom:[],rewards:[],vouchers:[],bonus:0,pin:'',best:0,opt:{order:'mix',n:20,dir:'tj',drill:'choice'}});
 let S=blank();
-const load=()=>{try{const t=store&&store.getItem(KEY);if(t){const o=JSON.parse(t);S=Object.assign(blank(),o);S.opt=Object.assign(blank().opt,o.opt||{})}}catch(e){}};
+const load=()=>{try{const t=store&&store.getItem(KEY);if(t){const o=JSON.parse(t);S=Object.assign(blank(),o);S.opt=Object.assign(blank().opt,o.opt||{});if(!(o.v>=2)){S.opt.dir='tj';S.v=2}}}catch(e){}};
 const save=()=>{try{store&&store.setItem(KEY,JSON.stringify(S))}catch(e){}};
 load();
 
@@ -364,7 +366,8 @@ const lesBy=c=>LES.find(l=>l.code===c);
 const creditDay=(now=new Date())=>{const t=ymd(now);if(now.getHours()<1){const y=addDays(t,-1);if((S.days[y]||0)<GOAL)return y}return t};
 const done=d=>(S.days[d]||0)>=GOAL;
 function streak(){const cur=creditDay();let d=done(cur)?cur:addDays(cur,-1),n=0;while(done(d)){n++;d=addDays(d,-1)}return n}
-const dayPts=s=>Math.min(Math.floor(s/3600),4)*100;
+const PPM=5,CAP=400;
+const dayPts=s=>Math.min(Math.floor(s/60)*PPM,CAP);
 const earned=()=>Object.values(S.days).reduce((a,s)=>a+dayPts(s),0)+(S.bonus||0);
 const spent=()=>S.vouchers.reduce((a,v)=>a+v.cost,0);
 const balance=()=>earned()-spent();
@@ -372,6 +375,9 @@ const balance=()=>earned()-spent();
 /* ---- word state ---- */
 const st=id=>S.words[id]||null;
 const known=id=>(S.words[id]||{}).s===1;
+const wcount=id=>(S.words[id]||{}).w||0;
+const missTag=id=>`<span class="miss">${wcount(id)}回目のまちがい</span>`;
+const pastTag=id=>{const n=wcount(id);return n?`<div class="miss" style="margin-top:6px">これまで ${n}回まちがえた</div>`:''};
 function mark(id,ok){const o=S.words[id]||{s:0,c:0,w:0,t:0};o.s=ok?1:-1;ok?o.c++:o.w++;o.t=Date.now();S.words[id]=o;save()}
 
 /* ---- toast & modal ---- */
@@ -415,7 +421,7 @@ $('#h-go').onclick=()=>go('pick');
 const selSet=()=>new Set(S.sel);
 const selIds=()=>{const s=selSet();return LES.filter(l=>s.has(l.code)).flatMap(l=>l.ids).filter(id=>byId[id])};
 function setSel(codes,on){const s=selSet();codes.forEach(c=>on?s.add(c):s.delete(c));S.sel=LES.map(l=>l.code).filter(c=>s.has(c));save();renderPick()}
-const OPT={order:[['mix','新しい単語と復習をまぜる'],['weak','×を先に'],['rand','ランダム']],n:[[10,'10問'],[20,'20問'],[50,'50問'],[0,'全部']],dir:[['jt','日本語→タガログ語'],['tj','タガログ語→日本語']],drill:[['choice','選んで答える'],['type','書いて答える']]};
+const OPT={order:[['mix','新しい単語と復習をまぜる'],['weak','×を先に'],['ngonly','×の単語だけ'],['okonly','✓の単語だけ'],['rand','ランダム']],n:[[10,'10問'],[20,'20問'],[50,'50問'],[0,'全部']],dir:[['tj','タガログ語→日本語'],['jt','日本語→タガログ語']],drill:[['choice','選んで答える'],['type','書いて答える']]};
 function renderPick(){
   const s=selSet(),ids=selIds();
   $('#p-sum').textContent=`${S.sel.length}課・${ids.length}語`;
@@ -431,7 +437,8 @@ function renderPick(){
   for(const k of Object.keys(OPT)){const el=$('#o-'+k);el.innerHTML=OPT[k].map(([v,n])=>`<button class="chip ${S.opt[k]===v?'on':''}" data-v="${v}">${n}</button>`).join('');
     el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const raw=b.dataset.v;S.opt[k]=k==='n'?+raw:raw;save();renderPick()})}
   const nv=ids.filter(id=>drillOk(byId[id])).length;
-  $('#m-card').disabled=$('#m-write').disabled=!ids.length;$('#m-drill').disabled=!nv;
+  $('#m-card').disabled=$('#m-write').disabled=!ids.length;
+  const ngN=ids.filter(id=>(st(id)||{}).s===-1).length,okN=ids.filter(id=>(st(id)||{}).s===1).length;$('#o-cnt').textContent=`この範囲：×の単語 ${ngN}語・✓の単語 ${okN}語`;$('#m-drill').disabled=!nv;
   $('#m-note').textContent=!ids.length?'まず上で範囲を選んでな。':nv?`焦点ドリルは、この範囲の動詞${nv}語で出るで。`:'焦点ドリルは動詞の課を選んだ時に使えるで。';
   $('#s-list').innerHTML=S.presets.map((p,i)=>`<div class="rw"><div><b>${esc(p.name)}</b><span class="small mute">${p.date?esc(p.date.replace(/-/g,'/'))+'・':''}${p.lessons.length}課</span></div><div class="row"><button class="ghost" data-l="${i}">呼び出す</button><button class="ghost" data-d="${i}" aria-label="削除">削除</button></div></div>`).join('');
   $('#s-list').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{S.sel=[...S.presets[+b.dataset.l].lessons];save();renderPick();toast('範囲を呼び出したで')});
@@ -451,11 +458,14 @@ const drillOk=w=>w&&w.sec==='動'&&!w.app&&!!w.r&&!!focusOf(w);
 let sess=null;
 function order(ids){
   const o=S.opt.order;if(o==='rand')return shuffle([...ids]);
+  if(o==='ngonly')return shuffle([...ids]).sort((a,b)=>(st(b).w||0)-(st(a).w||0));
+  if(o==='okonly')return [...ids].sort((a,b)=>st(a).t-st(b).t);
   const neu=shuffle(ids.filter(id=>!st(id))),bad=shuffle(ids.filter(id=>(st(id)||{}).s===-1)).sort((a,b)=>st(b).w-st(a).w),ok=ids.filter(id=>(st(id)||{}).s===1).sort((a,b)=>st(a).t-st(b).t);
   if(o==='weak')return [...bad,...neu,...ok];
   const rev=[...bad,...ok],out=[];while(neu.length||rev.length){if(neu.length)out.push(neu.shift());if(rev.length)out.push(rev.shift())}return out}
 function start(mode){
   let ids=selIds();if(mode==='drill')ids=ids.filter(id=>drillOk(byId[id]));if(!ids.length)return;
+  const fo=S.opt.order;if(fo==='ngonly'||fo==='okonly'){const want=fo==='ngonly'?-1:1;ids=ids.filter(id=>(st(id)||{}).s===want);if(!ids.length){toast(fo==='ngonly'?'この範囲に×の単語はまだないで':'この範囲に✓の単語はまだないで');return}}
   ids=order(ids);if(S.opt.n)ids=ids.slice(0,S.opt.n);
   sess={mode,ids,i:0,ok:0,ng:0,flip:false,answered:false,t0:Date.now()};lastAct=Date.now();
   go('study');renderStudy()}
@@ -501,7 +511,7 @@ function renderStudy(){
     const jt=S.opt.dir==='jt';
     const front=jt?`<div class="q">${esc(w.m)}</div>`:`<div class="q">${esc(w.w)}</div>`;
     const back=s.flip?`<div class="a">${esc(jt?w.w:w.m)}</div>${w.r?`<div class="root">語根 ${esc(w.r)}</div>`:''}`:'<div class="hint">タップしてめくる</div>';
-    B.innerHTML=`<button class="flash" id="fc"><div class="les-t">${esc(lt)}</div>${front}${back}</button>
+    B.innerHTML=`<button class="flash" id="fc"><div class="les-t">${esc(lt)}</div>${front}${back}${pastTag(w.id)}</button>
       <div class="big2 ${s.flip?'':'hide'}"><button class="ngb" id="c-ng">× まだ</button><button class="okb" id="c-ok">✓ 覚えた</button></div>
       <div class="row" style="justify-content:center;margin-top:12px"><button class="ghost" id="c-sp">発音を聞く</button></div>`;
     $('#fc').onclick=()=>{s.flip=!s.flip;renderStudy()};
@@ -513,7 +523,7 @@ function renderStudy(){
       <form id="wf"><input id="wi" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ここに入力" aria-label="答え" ${s.answered?'disabled':''}>
       <div id="wfb"></div>
       <button class="pri" id="wbtn" style="width:100%;margin-top:10px">${s.answered?'次へ':'答え合わせ'}</button></form>`;
-    if(s.answered){$('#wi').value=s.lastAns;$('#wfb').innerHTML=fbHtml(s.lastOk,w);const ov=$('#ovr');ov&&(ov.onclick=e=>{e.preventDefault();s.ng--;s.ok++;mark(w.id,true);s.lastOk=true;renderStudy()})}
+    if(s.answered){$('#wi').value=s.lastAns;$('#wfb').innerHTML=fbHtml(s.lastOk,w);const ov=$('#ovr');ov&&(ov.onclick=e=>{e.preventDefault();s.ng--;s.ok++;const o=S.words[w.id];if(o&&o.w>0)o.w--;mark(w.id,true);s.lastOk=true;renderStudy()})}
     $('#wf').onsubmit=e=>{e.preventDefault();if(s.answered){s.answered=false;s.i++;renderStudy();return}
       const a=$('#wi').value;if(!a.trim()){$('#wi').focus();return}s.lastAns=a;s.lastOk=accepts(a,w.w);s.answered=true;s.lastOk?s.ok++:s.ng++;mark(w.id,s.lastOk);renderStudy()};
     s.answered?$('#wbtn').focus():$('#wi').focus();
@@ -526,8 +536,8 @@ function renderStudy(){
     const dn=$('#dn');if(dn){dn.onclick=()=>{s.answered=false;s.i++;renderStudy()};dn.focus()}
   }
 }
-function fbHtml(ok,w,choice){return ok?`<div class="fb ok">正解！<span class="ans">${esc(w.w)}</span></div>`:`<div class="fb ng">${choice?'ざんねん、正解は':'正解は'}<span class="ans">${esc(w.w)}</span>${w.r?`<span class="small mute">語根 ${esc(w.r)}</span>`:''}${choice?'':'<button class="ghost" id="ovr" style="margin-top:8px;min-height:40px;font-size:14px">合ってた（正解にする）</button>'}</div>`}
-function next(ok){const s=sess;ok?s.ok++:s.ng++;mark(s.ids[s.i],ok);s.i++;s.flip=false;renderStudy()}
+function fbHtml(ok,w,choice){return ok?`<div class="fb ok">正解！<span class="ans">${esc(w.w)}</span></div>`:`<div class="fb ng">${choice?'ざんねん、正解は':'正解は'}<span class="ans">${esc(w.w)}</span>${w.r?`<span class="small mute">語根 ${esc(w.r)}</span>`:''}${missTag(w.id)}${choice?'':'<button class="ghost" id="ovr" style="margin-top:8px;min-height:40px;font-size:14px">合ってた（正解にする）</button>'}</div>`}
+function next(ok){const s=sess;ok?s.ok++:s.ng++;mark(s.ids[s.i],ok);if(!ok)toast(`${wcount(s.ids[s.i])}回目のまちがい。次は覚えよな`);s.i++;s.flip=false;renderStudy()}
 
 /* ---- timer ---- */
 let lastAct=0;
@@ -537,7 +547,7 @@ setInterval(()=>{
   if(view!=='study'||!sess||document.visibilityState!=='visible'||Date.now()-lastAct>IDLE)return;
   const d=creditDay(),before=S.days[d]||0;S.days[d]=before+1;const after=before+1;
   if(before<GOAL&&after>=GOAL){const s=streak();if(s>(S.best||0))S.best=s;toast(`今日のぶんクリア！連続${s}日目やで`)}
-  if(dayPts(after)>dayPts(before))toast(`${Math.floor(after/3600)}時間達成！+100ポイント`);
+  {const pb=dayPts(before),pa=dayPts(after);if(pa>pb){if(pa>=CAP&&pb<CAP)toast(`今日は上限の${CAP}ptまでゲット！`);else if(Math.floor(pa/100)>Math.floor(pb/100))toast(`今日 ${pa}pt ゲット！`)}}
   if(++tick%10===0)save();
   $('#st-clock').textContent='今日 '+fmtMin(S.days[creditDay()]||0);
 },1000);
@@ -546,7 +556,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* ---- rewards ---- */
 const allRewards=()=>[...FILE_REWARDS.map(r=>({...r,file:true})),...S.rewards];
 function renderReward(){
-  const b=balance();$('#r-bal').textContent=b;$('#r-sub').textContent=`これまでにもらった ${earned()}pt・使った ${spent()}pt　1日1時間勉強ごとに100pt（1日400ptまで）`;
+  const b=balance();$('#r-bal').textContent=b;$('#r-sub').textContent=`これまでにもらった ${earned()}pt・使った ${spent()}pt　1分勉強ごとに5pt（1日400ptまで）`;
   const rs=allRewards();
   $('#r-list').innerHTML=rs.length?rs.map((r,i)=>`<div class="rw"><div><b>${esc(r.name)}</b><span class="small mute">${r.cost}pt</span></div><button class="${b>=r.cost?'pri':'ghost'}" data-i="${i}" ${b>=r.cost?'':'disabled'}>交換</button></div>`).join(''):'<p class="mute small">ご褒美はまだ準備中やで。お楽しみに！</p>';
   $('#r-list').querySelectorAll('button').forEach(x=>x.onclick=()=>{const r=rs[+x.dataset.i];ask(`「${r.name}」と${r.cost}ptを交換する？`,'交換する',()=>{const no=S.vouchers.length+1;const v={id:Date.now(),no,name:r.name,cost:r.cost,date:ymd(new Date()),used:false};S.vouchers.push(v);save();renderReward();showTicket(v)})});
