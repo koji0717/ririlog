@@ -672,7 +672,7 @@ let lastAct=0;
 ['pointerdown','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
 let tick=0;
 setInterval(()=>{
-  if(view!=='study'||!sess||document.visibilityState!=='visible'||Date.now()-lastAct>(sess.mode==='complist'?600000:IDLE))return;
+  if(view!=='study'||!sess||document.visibilityState!=='visible'||Date.now()-lastAct>((sess.mode==='complist'||(sess.mode==='comp'&&!sess.flip))?600000:IDLE))return;
   const d=creditDay(),before=S.days[d]||0;S.days[d]=before+1;const after=before+1;
   if(before<GOAL&&after>=GOAL){const s=streak();if(s>(S.best||0))S.best=s;save();celebrate(s)}
   {const pa=dayPts(after);if(pa>dayPts(before))toast(`今日 ${pa}pt ゲット！`)}
