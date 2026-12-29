@@ -196,6 +196,11 @@ nav button.on{color:var(--red)}
 .psheet .pa{font-size:14px;margin:0 0 8px;break-inside:avoid}.psheet .pa b{font-family:system-ui,sans-serif}
 .psheet .brk{break-before:page;margin-top:24px}
 @media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important}body{padding:0;background:#fff}.psheet{padding:0}}
+.shopg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.shopi{background:var(--soft);border-radius:16px;padding:6px 6px 8px;text-align:center;font-size:13px;font-weight:700;min-height:0;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink)}
+.shopi img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px}
+.shopi.lock img{filter:grayscale(1) brightness(1.1) blur(1.5px);opacity:.55}
+.shopi .pr{font-size:12px;color:var(--mute);font-weight:600}
 .ov{position:fixed;inset:0;z-index:50;background:rgba(15,10,25,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .dlg{background:var(--bg);border-radius:22px;padding:20px;width:100%;max-width:520px;max-height:88vh;overflow:auto}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:700;max-width:90vw;text-align:center}
@@ -337,6 +342,11 @@ nav button.on{color:var(--red)}
       <div id="r-list"></div>
     </section>
     <section class="sec" style="padding-top:0">
+      <h2>マスコットショップ</h2>
+      <p class="small mute" style="margin-top:-4px">買ったマスコットは、ホームや「おつかれさま」の画面に出てくるようになるで。1つ100pt、6つセットで500pt。</p>
+      <div id="r-shop"></div>
+    </section>
+    <section class="sec" style="padding-top:0">
       <h2>交換した券</h2>
       <div id="r-tix"></div>
     </section>
@@ -425,7 +435,7 @@ const fmtMin=s=>{const m=Math.floor(s/60);return m>=60?`${Math.floor(m/60)}時�
 
 let store=null;try{store=window.localStorage;store.setItem('ririlog-t','1');store.removeItem('ririlog-t')}catch(e){store=null}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-const blank=()=>({v:2,words:{},days:{},sel:[],presets:[],custom:[],rewards:[],vouchers:[],bonus:0,pin:'',best:0,learned:{},comp:{},opt:{order:'mix',n:20,dir:'tj',drill:'choice'}});
+const blank=()=>({v:2,words:{},days:{},sel:[],presets:[],custom:[],rewards:[],vouchers:[],bonus:0,pin:'',best:0,learned:{},comp:{},owned:{},shop:[],opt:{order:'mix',n:20,dir:'tj',drill:'choice'}});
 let S=blank();
 const load=()=>{try{const t=store&&store.getItem(KEY);if(t){const o=JSON.parse(t);S=Object.assign(blank(),o);S.opt=Object.assign(blank().opt,o.opt||{});if(!(o.v>=2)){S.opt.dir='tj';S.v=2}Object.values(S.words).forEach(w=>{if(w&&w.s===1)w.L=1})}}catch(e){}};
 const save=()=>{try{store&&store.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -454,7 +464,7 @@ function streak(){const cur=creditDay();let d=done(cur)?cur:addDays(cur,-1),n=0;
 const PPM=5;
 const dayPts=s=>Math.floor(s/60)*PPM;
 const earned=()=>Object.values(S.days).reduce((a,s)=>a+dayPts(s),0)+(S.bonus||0);
-const spent=()=>S.vouchers.reduce((a,v)=>a+v.cost,0);
+const spent=()=>S.vouchers.reduce((a,v)=>a+v.cost,0)+(S.shop||[]).reduce((a,x)=>a+x.cost,0);
 const balance=()=>earned()-spent();
 
 /* ---- word state ---- */
@@ -486,8 +496,10 @@ function presetStat(p){const ids=p.lessons.flatMap(c=>(lesBy(c)||{ids:[]}).ids);
 const CHARS=['wikaji','c2','c3','c4'];
 const MOODMAP={c4:{normal:'joy',fire:'joy'}};
 let lastChar='';
-function pickChar(){const c=CHARS.filter(x=>x!==lastChar);lastChar=c[Math.floor(Math.random()*c.length)];return lastChar}
-function mascotSrc(mood,ch){ch=ch||pickChar();if(mood!=='angry'&&mood!=='sad'&&Math.random()<0.1)mood='funny';
+const SHOP_CH='c5',SHOP_MOODS=[['normal','通常'],['sad','しょんぼり'],['joy','大喜び！'],['funny','変顔'],['angry','ぷんぷん'],['fire','やる気！']],ONE=100,SET=500;
+const owns=m=>!!(S.owned||{})[SHOP_CH+'-'+m];
+function pickChar(mood){const all=[...CHARS,...(mood&&owns(mood)?[SHOP_CH]:[])];const c=all.filter(x=>x!==lastChar);lastChar=c[Math.floor(Math.random()*c.length)];return lastChar}
+function mascotSrc(mood,ch){if(mood!=='angry'&&mood!=='sad'&&Math.random()<0.1)mood='funny';ch=ch||pickChar(mood);
   if(ch==='c4'&&mood==='normal'&&Math.random()<0.3)mood=['surprise','sleepy'][Math.floor(Math.random()*2)];
   const m=(MOODMAP[ch]||{})[mood]||mood;return `mascot/${ch}-${m}.jpg`}
 function homeMood(){const t=creditDay(),today=S.days[t]||0,h=new Date().getHours();
@@ -676,10 +688,23 @@ function renderReward(){
   const rs=allRewards();
   $('#r-list').innerHTML=rs.length?rs.map((r,i)=>`<div class="rw"><div><b>${esc(r.name)}</b><span class="small mute">${r.cost}pt</span></div><button class="${b>=r.cost?'pri':'ghost'}" data-i="${i}" ${b>=r.cost?'':'disabled'}>交換</button></div>`).join(''):'<p class="mute small">ご褒美はまだ準備中やで。お楽しみに！</p>';
   $('#r-list').querySelectorAll('button').forEach(x=>x.onclick=()=>{const r=rs[+x.dataset.i];ask(`「${r.name}」と${r.cost}ptを交換する？`,'交換する',()=>{const no=S.vouchers.length+1;const v={id:Date.now(),no,name:r.name,cost:r.cost,date:ymd(new Date()),used:false};S.vouchers.push(v);save();renderReward();showTicket(v)})});
+  renderShop(b);
   $('#r-tix').innerHTML=S.vouchers.length?[...S.vouchers].reverse().map(v=>`<div class="rw ${v.used?'used':''}"><div><b>${esc(v.name)}</b><span class="small mute">No.${pad(v.no).padStart(4,'0')}・${esc(v.date.replace(/-/g,'/'))}・${v.used?'使用済み':'未使用'}</span></div><button class="ghost" data-id="${v.id}">券を見る</button></div>`).join(''):'<p class="mute small">まだ交換した券はないで。</p>';
   $('#r-tix').querySelectorAll('button').forEach(x=>x.onclick=()=>showTicket(S.vouchers.find(v=>v.id===+x.dataset.id)));
 }
-function showTicket(v){modal(`<div class="ticket"><img src="${mascotSrc('joy')}" alt="マスコット"><div class="small">RiriLog ご褒美券</div><div class="nm">${esc(v.name)}</div><div class="no">No.${String(v.no).padStart(4,'0')}　${esc(v.date.replace(/-/g,'/'))}　${v.cost}pt</div><div style="margin-top:10px;font-weight:800">${v.used?'使用済み':'この画面を見せてな'}</div></div><button class="ghost" id="t-x" style="width:100%;margin-top:12px">閉じる</button>`,ov=>ov.querySelector('#t-x').onclick=closeM)}
+function renderShop(b){const left=SHOP_MOODS.filter(([m])=>!owns(m));const setCost=Math.min(SET,left.length*ONE);
+  $('#r-shop').innerHTML=`<div class="shopg">${SHOP_MOODS.map(([m,n])=>`<button class="shopi ${owns(m)?'':'lock'}" data-m="${m}"><img src="mascot/${SHOP_CH}-${m}.jpg" alt="${n}">${n}<span class="pr">${owns(m)?'持ってる':ONE+'pt'}</span></button>`).join('')}</div>
+    ${left.length?`<button class="${b>=setCost?'pri':'ghost'}" id="sh-set" style="width:100%;margin-top:10px" ${b>=setCost?'':'disabled'}>${left.length===6?`6つセットで買う（${SET}pt）`:`のこり${left.length}つまとめて買う（${setCost}pt）`}</button>`:'<p class="small" style="font-weight:700;text-align:center">ぜんぶ集めたで！</p>'}`;
+  $('#r-shop').querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{const m=x.dataset.m,n=SHOP_MOODS.find(y=>y[0]===m)[1];
+    if(owns(m)){modal(`<div class="ticket"><img src="mascot/${SHOP_CH}-${m}.jpg" alt="${n}"><div class="nm">${n}</div></div><button class="ghost" id="t-x" style="width:100%;margin-top:12px">閉じる</button>`,ov=>ov.querySelector('#t-x').onclick=closeM);return}
+    if(balance()<ONE){toast(`あと${ONE-balance()}ptで買えるで`);return}
+    ask(`「${n}」を${ONE}ptで買う？`,'買う',()=>buyMascots([m],ONE))});
+  const sb=$('#sh-set');if(sb)sb.onclick=()=>ask(`のこり${left.length}つを${setCost}ptで買う？`,'買う',()=>buyMascots(left.map(x=>x[0]),setCost))}
+function buyMascots(ms,cost){if(balance()<cost){toast('ポイントが足りへんみたい');return}
+  S.owned=S.owned||{};S.shop=S.shop||[];ms.forEach(m=>S.owned[SHOP_CH+'-'+m]=1);S.shop.push({id:Date.now(),cost,items:ms,date:ymd(new Date())});save();renderReward();
+  const m=ms.includes('joy')?'joy':ms[0];modal(`<div class="ticket"><img src="mascot/${SHOP_CH}-${m}.jpg" alt="マスコット"><div class="nm">ゲットしたで！</div><div class="small">${ms.length}つ仲間になった。これからホームとかに出てくるで</div></div><button class="pri" id="t-x" style="width:100%;margin-top:12px">やった！</button>`,ov=>ov.querySelector('#t-x').onclick=closeM)}
+function showTicket(v){modal(`<div class="ticket"><img src="${mascotSrc('joy')}" alt="マスコット"><div class="small">RiriLog ご褒美券</div><div class="nm">${esc(v.name)}</div><div class="no">No.${String(v.no).padStart(4,'0')}　${esc(v.date.replace(/-/g,'/'))}　${v.cost}pt</div><div style="margin-top:10px;font-weight:800">${v.used?'使用済み':'この画面を見せてな'}</div></div><div class="big2" style="margin-top:12px"><button class="ghost" id="t-x">閉じる</button><button class="${v.used?'ghost':'pri'}" id="t-u">${v.used?'未使用に戻す':'使用済みにする'}</button></div>`,ov=>{ov.querySelector('#t-x').onclick=closeM;
+  ov.querySelector('#t-u').onclick=()=>{const go2=()=>{v.used=!v.used;save();closeM();if(view==='reward')renderReward();toast(v.used?'使用済みにしたで':'未使用に戻したで')};v.used?go2():ask(`「${v.name}」を使用済みにする？`,'使用済みにする',go2)}})}
 
 /* ---- secret admin ---- */
 let taps=[];
