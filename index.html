@@ -174,6 +174,11 @@ nav button.on{color:var(--red)}
 .cq .hint{display:inline-block;background:var(--bg);border:2px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;margin-top:8px}
 .cq .ja{font-size:20px;font-weight:800;line-height:1.5;margin-top:8px}
 .cq .tl{font-size:21px;font-weight:800;color:var(--blue);line-height:1.45;margin-top:8px;overflow-wrap:anywhere}
+.vchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.vchip{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:4px 10px;min-height:0;font-size:14px;font-weight:700;color:var(--ink);text-align:left;line-height:1.3}
+.vchip small{display:block;font-size:11px;font-weight:600;color:var(--mute)}
+.les.jump{animation:jump 2.2s ease}
+@keyframes jump{0%,60%{background:color-mix(in srgb,var(--sun) 45%,var(--bg))}100%{background:transparent}}
 .cq .alt{font-size:14px;color:var(--mute);margin-top:4px;overflow-wrap:anywhere}
 .citem{border-bottom:1px solid var(--line);padding:14px 2px}
 .citem .no{font-size:13px;color:var(--mute);font-weight:700}
@@ -547,6 +552,8 @@ function renderPick(){
   $('#m-note').textContent=!ids.length?'まず上で範囲を選んでな。':nv?`焦点ドリルは、この範囲の動詞${nv}語で出るで。`:'焦点ドリルは動詞の課を選んだ時に使えるで。';
   $('#s-list').innerHTML=S.presets.map((p,i)=>`<div class="rw"><div><b>${esc(p.name)}</b><span class="small mute">${p.date?esc(p.date.replace(/-/g,'/'))+'・':''}${p.lessons.length}課</span></div><div class="row"><button class="ghost" data-l="${i}">呼び出す</button><button class="ghost" data-d="${i}" aria-label="削除">削除</button></div></div>`).join('');
   $('#s-list').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{S.sel=[...S.presets[+b.dataset.l].lessons];save();renderPick();toast('範囲を呼び出したで')});
+  if(jumpCode){const c=jumpCode;jumpCode=null;const cb=$('#p-list').querySelector(`input[data-c="${CSS.escape(c)}"]`);
+    if(cb){const d=cb.closest('details');if(d)d.open=true;const lab=cb.closest('.les');setTimeout(()=>{lab.scrollIntoView({block:'center',behavior:'smooth'});lab.classList.add('jump')},60)}}
   $('#s-list').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>ask(`「${S.presets[+b.dataset.d].name}」を削除する？`,'削除する',()=>{S.presets.splice(+b.dataset.d,1);save();renderPick()}));
 }
 function fillRange(){const k=$('#p-rsec').value;const ls=LES.filter(l=>l.sec===k);const o=ls.map(l=>`<option value="${esc(l.code)}">${esc(lesLabel(l))} ${esc(l.title)}</option>`).join('');$('#p-from').innerHTML=o;$('#p-to').innerHTML=o;if(ls.length)$('#p-to').value=ls[Math.min(ls.length-1,4)].code}
@@ -805,7 +812,19 @@ function startComp(mode,src){if(!src||!src.length)return;
   sess={mode,ids,src:[...src],i:0,ok:0,ng:0,flip:false,answered:false,t0:Date.now(),res:{},open:{}};lastAct=Date.now();
   go('study');renderStudy()}
 const chkTag=q=>q.c?`<div><span class="chk">要確認：Claudeが作った${q.r?'類題':'答え'}</span></div>`:'';
-function compAnsHtml(q){return `<div class="tl">${esc(q.a)}</div>${(q.alt||[]).map(x=>`<div class="alt">別の言い方：${esc(x)}</div>`).join('')}${chkTag(q)}`}
+function vChips(q){const v=(q.v||[]).filter(([t,id])=>byId[id]);if(!v.length)return '';
+  return `<div class="small mute" style="margin-top:12px">出てくる単語（押すと単語帳のその課へ）</div><div class="vchips">${v.map(([t,id])=>{const w=byId[id],L=lesBy(w.code);return `<button class="vchip" data-vid="${esc(id)}">${esc(t)}<small>${esc(SECS.find(x=>x.k===w.sec).n)} ${esc(lesLabel(L))}</small></button>`}).join('')}</div>`}
+function compAnsHtml(q){return `<div class="tl">${esc(q.a)}</div>${(q.alt||[]).map(x=>`<div class="alt">別の言い方：${esc(x)}</div>`).join('')}${chkTag(q)}${vChips(q)}`}
+function bindVChips(root){root.querySelectorAll('[data-vid]').forEach(b=>b.onclick=e=>{e.stopPropagation();wordInfo(b.dataset.vid)})}
+let jumpCode=null;
+function wordInfo(id){const w=byId[id];if(!w)return;const L=lesBy(w.code);const sec=SECS.find(x=>x.k===w.sec).n;const inSel=S.sel.includes(w.code);
+  modal(`<div class="les-t">${esc(sec)} ${esc(lesLabel(L))}　${esc(L.title)}</div><p style="font-size:24px;font-weight:800;color:var(--blue);margin:8px 0 2px">${esc(w.w)}</p>${w.r?`<p class="small mute" style="margin:0">語根：${esc(w.r)}</p>`:''}<p style="font-size:18px;font-weight:700;margin:6px 0 16px">${esc(w.m)}</p>
+    <p class="small mute">${sess?'今の練習はここでおわりにして、':''}単語の「勉強」画面でこの課（${L.ids.length}語）を${inSel?'開く':'範囲に入れる'}で。</p>
+    <div class="big2"><button class="ghost" id="wi-x">閉じる</button><button class="pri" id="wi-go">この課へ行く</button></div>`,ov=>{
+    ov.querySelector('#wi-x').onclick=closeM;
+    ov.querySelector('#wi-go').onclick=()=>{closeM();if(sess){sess=null;save()}
+      if(!S.sel.includes(w.code)){S.sel=LES.map(l=>l.code).filter(c=>c===w.code||S.sel.includes(c));save()}
+      jumpCode=w.code;view='';go('pick');toast(`${sec} ${lesLabel(L)}${inSel?"はもう範囲に入ってるで":"を範囲に入れたで"}`)}})}
 function renderCompCard(){const s=sess,q=CQ[s.ids[s.i]];
   $('#st-info').textContent=`${s.i+1} / ${s.ids.length}`;$('#st-prog').style.width=(s.i/s.ids.length*100)+'%';
   const B=$('#st-body');
@@ -813,7 +832,7 @@ function renderCompCard(){const s=sess,q=CQ[s.ids[s.i]];
     ${s.flip?`<div style="border-top:2px dashed var(--line);margin-top:14px;padding-top:6px">${compAnsHtml(q)}</div>`:'<div class="hint" style="border:0;background:none;padding:0;margin-top:14px;font-weight:500;color:var(--mute)">紙に書いたら、下のボタンで答えを見よう</div>'}</div>
     ${s.flip?`<div class="big2"><button class="ngb" id="k-ng">× まちがえた</button><button class="okb" id="k-ok">○ 書けた</button></div><div class="row" style="justify-content:center;margin-top:12px"><button class="ghost" id="k-sp">発音を聞く</button></div>`:'<button class="pri" id="k-show" style="width:100%;min-height:56px;font-size:18px">答えを見る</button>'}`;
   if(!s.flip){$('#k-show').onclick=()=>{hideMiss();s.flip=true;renderStudy()};return}
-  $('#k-sp').onclick=()=>speak(q.a.split(' — ')[0]);
+  $('#k-sp').onclick=()=>speak(q.a.split(' — ')[0]);bindVChips(B);
   const nx=ok=>{hideMiss();ok?s.ok++:s.ng++;markComp(q.id,ok);if(!ok){toast(`さっきの問題：${cst(q.id).w}回目のまちがい`,1500);missToast=true}s.i++;s.flip=false;renderStudy()};
   $('#k-ng').onclick=()=>nx(false);$('#k-ok').onclick=()=>nx(true)}
 function renderCompList(){const s=sess;const all=Object.keys(s.open).length>=s.ids.length;
@@ -823,7 +842,7 @@ function renderCompList(){const s=sess;const all=Object.keys(s.open).length>=s.i
     <div>${s.ids.map((id,i)=>{const q=CQ[id],r=s.res[id];return `<div class="citem ${r===true?'ok':r===false?'ng':''}"><div class="no">${i+1}. プリント${q.p} ${esc(q.n)}</div><div class="ja">${esc(q.j)}</div>${q.h?`<span class="small mute">（${esc(q.h)}）</span>`:''}
       ${s.open[id]?`<div class="cq">${compAnsHtml(q)}</div><div class="row"><button class="${r===false?'ngb':'ghost'}" data-ng="${i}">× まちがえた</button><button class="${r===true?'okb':'ghost'}" data-ok="${i}">○ 書けた</button></div>`:`<div class="row"><button class="ghost" data-op="${i}">答えを見る</button></div>`}</div>`}).join('')}</div>
     <button class="pri" id="cl-end" style="width:100%;margin-top:16px;min-height:56px">おわる</button>`;
-  const B=$('#st-body');
+  const B=$('#st-body');bindVChips(B);
   $('#cl-all').onclick=()=>{if(all)s.open={};else s.ids.forEach(id=>s.open[id]=1);renderCompList()};
   B.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{s.open[s.ids[+b.dataset.op]]=1;renderCompList()});
   const set=(i,ok)=>{const id=s.ids[i];if(s.res[id]===ok)return;if(s.res[id]!==undefined){s.res[id]?s.ok--:s.ng--;const o=S.comp[id];if(o){s.res[id]?o.c--:o.w--}}
