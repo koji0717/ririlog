@@ -777,32 +777,34 @@ function renderComp(){
   const ng=compNg();
   $('#cp-ng').innerHTML=ng.length?`<button class="sunb" id="cp-ngb" style="width:100%">×の問題だけ復習（全プリントから ${ng.length}問）</button>`:'';
   if(ng.length)$('#cp-ngb').onclick=()=>compMenu(null,ng);
-  $('#cp-list').innerHTML=CP.length?CP.map((pg,i)=>{const ids=pg.q.map(q=>q.id);const ok=ids.filter(id=>(cst(id)||{}).s===1).length,bad=ids.filter(id=>(cst(id)||{}).s===-1).length;
-    return `<button class="cprint" data-i="${i}"><div><b>プリント${pg.p}</b><span class="small mute">${esc(pg.t)}</span></div><div class="n">${ids.length}問<br>○${ok}${bad?` ×${bad}`:''}</div></button>`}).join(''):'<p class="mute small">プリントのデータを読み込めへんかった。</p>';
+  $('#cp-list').innerHTML=CP.length?CP.map((pg,i)=>{const ids=pg.q.map(q=>q.id);const nr=pg.q.filter(q=>q.r).length;const ok=ids.filter(id=>(cst(id)||{}).s===1).length,bad=ids.filter(id=>(cst(id)||{}).s===-1).length;
+    return `<button class="cprint" data-i="${i}"><div><b>プリント${pg.p}</b><span class="small mute">${esc(pg.t)}</span></div><div class="n">${ids.length-nr}問${nr?`＋類題${nr}`:''}<br>○${ok}${bad?` ×${bad}`:''}</div></button>`}).join(''):'<p class="mute small">プリントのデータを読み込めへんかった。</p>';
   $('#cp-list').querySelectorAll('.cprint').forEach(b=>b.onclick=()=>{const pg=CP[+b.dataset.i];compMenu(pg,pg.q.map(q=>q.id))})}
 $('#h-comp').onclick=()=>go('comp');
 function compMenu(pg,ids){
-  const ng=ids.filter(id=>(cst(id)||{}).s===-1);let only=false;
+  const ng=ids.filter(id=>(cst(id)||{}).s===-1),orig=ids.filter(id=>!CQ[id].r),rui=ids.filter(id=>CQ[id].r);
+  const sets=[['all','全部',ids],...(pg&&rui.length?[['orig','プリント',orig],['rui','類題',rui]]:[]),...(pg&&ng.length?[['ng','×だけ',ng]]:[])];let curK='all';
+  const NM={all:'',orig:'（プリント）',rui:'（類題）',ng:'（×だけ）'};
   const title=pg?`プリント${pg.p}`:'×の問題';
   modal(`<h2 style="margin-top:0">${esc(title)}</h2>${pg?`<p class="small mute" style="margin-top:-6px">${esc(pg.t)}</p>`:''}
-    ${pg&&ng.length?`<div class="chips" style="margin-bottom:12px"><button class="chip on" id="cm-all">全部 ${ids.length}問</button><button class="chip" id="cm-ng">×だけ ${ng.length}問</button></div>`:''}
+    ${sets.length>1?`<div class="chips" style="margin-bottom:12px">${sets.map(([k,n,a])=>`<button class="chip ${k==='all'?'on':''}" data-k="${k}">${n} ${a.length}問</button>`).join('')}</div>`:''}
+    ${pg&&rui.length?'<p class="small mute" style="margin:-4px 0 12px">類題はClaudeが作った練習問題やで（答えは全部「要確認」）。</p>':''}
     <div class="modes">
       <button class="pri" id="cm-card"><span>カードで答え合わせ</span><small style="font-weight:500;font-size:13px">1問ずつ。紙に書いてからタップで答えを見る</small></button>
       <button class="pri" id="cm-list"><span>一覧で白紙練習</span><small style="font-weight:500;font-size:13px">問題を一覧で見ながら紙に書いて、最後に答え合わせ</small></button>
-      <button class="ghost" id="cm-print"><span>印刷用を出す</span><small style="font-weight:500;font-size:13px">問題と解答のプリント。共有→プリントやPDF保存に</small></button>
+      <button class="ghost" id="cm-print"><span>プリントを画像で保存</span><small style="font-weight:500;font-size:13px">問題と解答のページを写真に保存。写真アプリから印刷できる</small></button>
     </div><button class="ghost" id="cm-x" style="width:100%;margin-top:10px">閉じる</button>`,ov=>{
-    const cur=()=>only?ng:ids;
-    const a=ov.querySelector('#cm-all'),n=ov.querySelector('#cm-ng');
-    if(a){a.onclick=()=>{only=false;a.classList.add('on');n.classList.remove('on')};n.onclick=()=>{only=true;n.classList.add('on');a.classList.remove('on')}}
+    const cur=()=>sets.find(x=>x[0]===curK)[2];
+    ov.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{curK=b.dataset.k;ov.querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x===b))});
     ov.querySelector('#cm-card').onclick=()=>{closeM();startComp('comp',cur())};
     ov.querySelector('#cm-list').onclick=()=>{closeM();startComp('complist',cur())};
-    ov.querySelector('#cm-print').onclick=()=>{closeM();showPrint(title+(only?'（×だけ）':''),pg?pg.t:'',cur())};
+    ov.querySelector('#cm-print').onclick=()=>{closeM();showPrint(title+NM[curK],pg?pg.t:'',cur())};
     ov.querySelector('#cm-x').onclick=closeM})}
 function startComp(mode,src){if(!src||!src.length)return;
   const ids=mode==='comp'?[...src]:[...src];
   sess={mode,ids,src:[...src],i:0,ok:0,ng:0,flip:false,answered:false,t0:Date.now(),res:{},open:{}};lastAct=Date.now();
   go('study');renderStudy()}
-const chkTag=q=>q.c?'<div><span class="chk">要確認：Claudeが作った答え</span></div>':'';
+const chkTag=q=>q.c?`<div><span class="chk">要確認：Claudeが作った${q.r?'類題':'答え'}</span></div>`:'';
 function compAnsHtml(q){return `<div class="tl">${esc(q.a)}</div>${(q.alt||[]).map(x=>`<div class="alt">別の言い方：${esc(x)}</div>`).join('')}${chkTag(q)}`}
 function renderCompCard(){const s=sess,q=CQ[s.ids[s.i]];
   $('#st-info').textContent=`${s.i+1} / ${s.ids.length}`;$('#st-prog').style.width=(s.i/s.ids.length*100)+'%';
@@ -835,8 +837,33 @@ function showPrint(title,sub,ids){
     ${qs.map((q,i)=>`<p class="pi">${i+1}. ${esc(q.j)}${q.h?`（${esc(q.h)}）`:''}</p><div class="ln"></div>`).join('')}
     <div class="brk"><h3>解答　${esc(title)}</h3>${qs.map((q,i)=>`<p class="pa">${i+1}. <b>${esc(q.a)}</b>${(q.alt||[]).map(x=>`<br>　別の言い方：${esc(x)}`).join('')}${q.c?'　※要確認':''}</p>`).join('')}</div></div>`;
   $('#printarea').innerHTML=html;
-  modal(`<div class="row" style="justify-content:space-between;margin-bottom:10px"><button class="pri" id="pr-go">印刷・PDF保存</button><button class="ghost" id="pr-x">閉じる</button></div><div style="max-height:62vh;overflow:auto;border:2px solid var(--line);border-radius:12px">${html}</div>`,ov=>{
-    ov.querySelector('#pr-go').onclick=()=>{try{window.print()}catch(e){toast('この画面からは印刷できへんみたい。Safariで開いてみてな')}};ov.querySelector('#pr-x').onclick=closeM})}
+  modal(`<div class="row" style="justify-content:space-between;margin-bottom:10px"><button class="pri" id="pr-img">画像で保存</button><button class="ghost" id="pr-x">閉じる</button></div>
+    <p class="small mute" style="margin:0 0 10px">保存した画像は、写真アプリから「共有 → プリント」で印刷できるで。</p>
+    <div id="pr-out" style="max-height:60vh;overflow:auto;border:2px solid var(--line);border-radius:12px">${html}</div>`,ov=>{
+    ov.querySelector('#pr-img').onclick=()=>saveSheetImages(title,sub,qs,ov);ov.querySelector('#pr-x').onclick=closeM})}
+/* 問題と解答を、A4たての画像（何枚か）にする */
+function sheetPages(title,sub,qs){
+  const W=1240,H=1754,M=90,F='"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif';
+  const pages=[];let c,x,y;
+  const page=()=>{c=document.createElement('canvas');c.width=W;c.height=H;x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#000';x.textBaseline='top';pages.push(c);y=M};
+  const wrap=(t,font,maxW)=>{x.font=font;const out=[];let line='';for(const ch of String(t)){const tryL=line+ch;if(x.measureText(tryL).width>maxW&&line){let cut=line.length;if(/[A-Za-z]/.test(ch)){const sp=line.lastIndexOf(' ');if(sp>0)cut=sp+1}out.push(line.slice(0,cut));line=line.slice(cut)+ch}else line=tryL}if(line)out.push(line);return out};
+  const text=(t,font,lh,indent=0)=>{const ls=wrap(t,font,W-2*M-indent);ls.forEach(l=>{x.font=font;x.fillText(l,M+indent,y);y+=lh});};
+  const head=(t)=>{text(t,'bold 40px '+F,56);x.font='26px '+F;x.fillStyle='#444';text(sub,'26px '+F,36);x.fillStyle='#000'};
+  const foot=()=>pages.forEach((p,i)=>{const g=p.getContext('2d');g.font='22px '+F;g.fillStyle='#777';g.textAlign='center';g.fillText(`${i+1} / ${pages.length}`,W/2,H-60)});
+  page();head(`RiriLog 作文練習　${title}`);x.font='26px '+F;x.fillText('名前：＿＿＿＿＿＿＿＿　　日付：＿＿＿＿＿＿',M,y+6);y+=70;
+  qs.forEach((q,i)=>{const t=`${i+1}. ${q.j}${q.h?`（${q.h}）`:''}`;x.font='30px '+F;const n=wrap(t,'30px '+F,W-2*M).length;
+    if(y+n*44+150>H-M)page();text(t,'30px '+F,44);for(let k=0;k<2;k++){y+=58;x.strokeStyle='#999';x.lineWidth=2;x.beginPath();x.moveTo(M+30,y);x.lineTo(W-M,y);x.stroke()}y+=30});
+  page();head(`解答　${title}`);y+=20;
+  qs.forEach((q,i)=>{const lines=[`${i+1}. ${q.a}`,...(q.alt||[]).map(a=>`　別の言い方：${a}`),...(q.c?['　※要確認（Claudeが作った答え）']:[])];
+    const need=lines.reduce((a,l)=>a+wrap(l,'30px '+F,W-2*M).length*44,0)+16;if(y+need>H-M)page();
+    lines.forEach((l,k)=>text(l,(k?'26px ':'bold 30px ')+F,k?38:44,k?20:0));y+=16});
+  foot();return pages}
+async function saveSheetImages(title,sub,qs,ov){
+  const pages=sheetPages(title,sub,qs);
+  const blobs=await Promise.all(pages.map(p=>new Promise(r=>p.toBlob(r,'image/png'))));
+  const files=blobs.map((b,i)=>new File([b],`RiriLog_${title.replace(/[^\w一-龠ぁ-んァ-ヶ]/g,'')}_${i+1}.png`,{type:'image/png'}));
+  try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const out=ov.querySelector('#pr-out');out.innerHTML='<p class="small" style="margin:10px;font-weight:700">画像を長押しして「"写真"に保存」を選んでな。</p>'+pages.map(p=>`<img src="${p.toDataURL('image/png')}" alt="プリント画像" style="width:100%;display:block;border-bottom:2px solid var(--line)">`).join('')}
 
 /* ---- boot ---- */
 let RAW=[];
