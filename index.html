@@ -132,7 +132,7 @@ details.secbox[open] summary::after{content:"－"}
 textarea{min-height:120px;font-size:13px;font-family:ui-monospace,monospace}
 /* nav */
 nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
-nav .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 nav button{background:none;border-radius:0;font-size:13px;padding:8px 0 10px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--mute);min-height:60px}
 nav button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--red)}
@@ -167,6 +167,30 @@ nav button.on{color:var(--red)}
 .lwchart{position:relative}
 .lwchart svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
 .lwchart .tip{position:absolute;top:0;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:4px 10px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}
+.cprint{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--soft);border-radius:16px;padding:12px 14px;margin-bottom:8px;width:100%;text-align:left;font-weight:500}
+.cprint b{display:block;font-size:16px}
+.cprint .n{font-size:13px;color:var(--mute);text-align:right;white-space:nowrap}
+.chk{display:inline-block;background:color-mix(in srgb,var(--sun) 40%,var(--bg));color:light-dark(#6a4b00,#ffd77a);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:800;margin-top:6px}
+.cq .hint{display:inline-block;background:var(--bg);border:2px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;margin-top:8px}
+.cq .ja{font-size:20px;font-weight:800;line-height:1.5;margin-top:8px}
+.cq .tl{font-size:21px;font-weight:800;color:var(--blue);line-height:1.45;margin-top:8px;overflow-wrap:anywhere}
+.cq .alt{font-size:14px;color:var(--mute);margin-top:4px;overflow-wrap:anywhere}
+.citem{border-bottom:1px solid var(--line);padding:14px 2px}
+.citem .no{font-size:13px;color:var(--mute);font-weight:700}
+.citem .ja{font-size:17px;font-weight:700;margin:2px 0}
+.citem .tl{font-size:17px;font-weight:800;color:var(--blue);overflow-wrap:anywhere}
+.citem .row{gap:8px;margin-top:8px}
+.citem .row button{min-height:40px;padding:6px 14px;font-size:14px}
+.citem.ng .no::after{content:"  ×";color:var(--ng)}
+.citem.ok .no::after{content:"  ○";color:var(--ok)}
+#printarea{display:none}
+.psheet{background:#fff;color:#000;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;padding:18px;border-radius:12px}
+.psheet h3{font-size:17px;margin:0 0 4px}.psheet .sub{font-size:12px;margin-bottom:12px}
+.psheet .pi{margin:0 0 6px;font-size:14px;break-inside:avoid}
+.psheet .ln{border-bottom:1px solid #999;height:30px;margin:0 0 12px 1.5em}
+.psheet .pa{font-size:14px;margin:0 0 8px;break-inside:avoid}.psheet .pa b{font-family:system-ui,sans-serif}
+.psheet .brk{break-before:page;margin-top:24px}
+@media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important}body{padding:0;background:#fff}.psheet{padding:0}}
 .ov{position:fixed;inset:0;z-index:50;background:rgba(15,10,25,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}
 .dlg{background:var(--bg);border-radius:22px;padding:20px;width:100%;max-width:520px;max-height:88vh;overflow:auto}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:700;max-width:90vw;text-align:center}
@@ -208,7 +232,7 @@ nav button.on{color:var(--red)}
       <div class="mods">
         <div class="mod on">単語<small>2,000語以上</small></div>
         <div class="mod">文法<small>準備中</small></div>
-        <div class="mod">作文<small>準備中</small></div>
+        <button class="mod on" id="h-comp" style="border:0;font:inherit;font-weight:700">作文<small>プリント</small></button>
         <div class="mod">小テスト<small>準備中</small></div>
       </div>
     </section>
@@ -282,6 +306,17 @@ nav button.on{color:var(--red)}
     </div>
     <div class="prog"><i id="st-prog" style="width:0%"></i></div>
     <div id="st-body"></div>
+  </div>
+</div>
+
+<div id="v-comp" class="hide">
+  <div class="wrap">
+    <section class="sec">
+      <h2>作文ドリル</h2>
+      <p class="small mute" style="margin-top:-4px">練習用プリントの問題やで。日本語を見て、タガログ語の文を紙に書いて答え合わせしよ。<span class="chk" style="margin:0">要確認</span> の付いた答えは、プリントに答えがなかったからClaudeが作ったもの。先生に確認してな。</p>
+      <div id="cp-ng"></div>
+      <div id="cp-list" style="margin-top:12px"></div>
+    </section>
   </div>
 </div>
 
@@ -361,12 +396,14 @@ nav button.on{color:var(--red)}
   <div class="in">
     <button data-v="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>ホーム</button>
     <button data-v="pick"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>勉強</button>
+    <button data-v="comp"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>作文</button>
     <button data-v="reward"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z"/></svg>ご褒美</button>
     <button data-v="me"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>記録</button>
   </div>
 </nav>
 
 <div id="modal"></div>
+<div id="printarea"></div>
 <div id="toast" class="toast hide" role="status"></div>
 
 <script>
@@ -383,7 +420,7 @@ const fmtMin=s=>{const m=Math.floor(s/60);return m>=60?`${Math.floor(m/60)}時�
 
 let store=null;try{store=window.localStorage;store.setItem('ririlog-t','1');store.removeItem('ririlog-t')}catch(e){store=null}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-const blank=()=>({v:2,words:{},days:{},sel:[],presets:[],custom:[],rewards:[],vouchers:[],bonus:0,pin:'',best:0,learned:{},opt:{order:'mix',n:20,dir:'tj',drill:'choice'}});
+const blank=()=>({v:2,words:{},days:{},sel:[],presets:[],custom:[],rewards:[],vouchers:[],bonus:0,pin:'',best:0,learned:{},comp:{},opt:{order:'mix',n:20,dir:'tj',drill:'choice'}});
 let S=blank();
 const load=()=>{try{const t=store&&store.getItem(KEY);if(t){const o=JSON.parse(t);S=Object.assign(blank(),o);S.opt=Object.assign(blank().opt,o.opt||{});if(!(o.v>=2)){S.opt.dir='tj';S.v=2}Object.values(S.words).forEach(w=>{if(w&&w.s===1)w.L=1})}}catch(e){}};
 const save=()=>{try{store&&store.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -432,10 +469,10 @@ function ask(msg,yes,fn){modal(`<p style="font-weight:700;font-size:17px;margin-
 /* ---- views ---- */
 let view='home';
 function go(v){if(view==='study'&&v!=='study'&&sess){endSession(true);return}
-  view=v;for(const x of ['home','pick','study','reward','me'])$('#v-'+x).classList.toggle('hide',x!==v);
+  view=v;for(const x of ['home','pick','study','comp','reward','me'])$('#v-'+x).classList.toggle('hide',x!==v);
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   $('nav').classList.toggle('hide',v==='study');window.scrollTo(0,0);
-  ({home:renderHome,pick:renderPick,reward:renderReward,me:renderMe}[v]||(()=>{}))()}
+  ({home:renderHome,pick:renderPick,comp:renderComp,reward:renderReward,me:renderMe}[v]||(()=>{}))()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 
 /* ---- home ---- */
@@ -546,7 +583,7 @@ function endSession(early){
   view='study';
   $('#st-body').innerHTML=`<div class="flash" style="cursor:default"><img src="${endMascot(s,early)}" alt="マスコット" style="width:110px;height:146px;object-fit:cover;border-radius:18px"><div class="q">${early&&total===0?'また今度な！':'おつかれさま！'}</div><div class="a">${total?`覚えた・正解 ${s.ok}　まだ・不正解 ${s.ng}`:''}</div><div class="root">今日の勉強時間 ${esc(fmtMin(S.days[creditDay()]||0))}</div></div><div class="big2"><button class="ghost" id="e-home">ホームへ</button><button class="pri" id="e-again">もう一回</button></div>`;
   $('#st-prog').style.width='100%';
-  $('#e-home').onclick=()=>go('home');$('#e-again').onclick=()=>start(s.mode)}
+  $('#e-home').onclick=()=>go('home');$('#e-again').onclick=()=>s.mode.startsWith('comp')?startComp(s.mode,s.src):start(s.mode)}
 let VO=null,VOok=false;
 function pickVoice(){try{const vs=speechSynthesis.getVoices();if(!vs.length)return;VOok=true;const L=v=>(v.lang||'').toLowerCase().replace('_','-');
 for(const pre of ['fil','tl','id','ms','es']){const v=vs.find(v=>L(v).startsWith(pre));if(v){VO=v;return}}VO=null}catch(e){}}
@@ -572,7 +609,10 @@ function drillChoices(w){const c=norm(w.w);const pool=[];const add=x=>{if(x&&!po
   shuffle([...(byRoot[w.r.toLowerCase()]||[])]).forEach(o=>add(o.w));shuffle(synth(w.r)).forEach(add);
   return shuffle([w.w,...pool.slice(0,3)])}
 function renderStudy(){
-  const s=sess;if(!s)return;if(s.i>=s.ids.length){endSession(false);return}
+  const s=sess;if(!s)return;
+  if(s.mode==='complist'){renderCompList();return}
+  if(s.i>=s.ids.length){endSession(false);return}
+  if(s.mode==='comp'){renderCompCard();return}
   const w=byId[s.ids[s.i]];const L=lesBy(w.code);const lt=`${SECS.find(x=>x.k===w.sec).n} ${lesLabel(L)}${w.sec==='自'?'':' '+w.title}`;
   $('#st-info').textContent=`${s.i+1} / ${s.ids.length}`;$('#st-prog').style.width=(s.i/s.ids.length*100)+'%';
   const B=$('#st-body');
@@ -613,7 +653,7 @@ let lastAct=0;
 ['pointerdown','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
 let tick=0;
 setInterval(()=>{
-  if(view!=='study'||!sess||document.visibilityState!=='visible'||Date.now()-lastAct>IDLE)return;
+  if(view!=='study'||!sess||document.visibilityState!=='visible'||Date.now()-lastAct>(sess.mode==='complist'?600000:IDLE))return;
   const d=creditDay(),before=S.days[d]||0;S.days[d]=before+1;const after=before+1;
   if(before<GOAL&&after>=GOAL){const s=streak();if(s>(S.best||0))S.best=s;save();celebrate(s)}
   {const pa=dayPts(after);if(pa>dayPts(before))toast(`今日 ${pa}pt ゲット！`)}
@@ -727,9 +767,81 @@ function importText(t){let o;try{o=JSON.parse(t)}catch(e){toast('読み込めへ
 $('#x-load').onclick=()=>importText($('#x-in').value);
 $('#x-file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>importText(String(r.result));r.readAsText(f);e.target.value=''};
 
+/* ---- 作文ドリル ---- */
+let CP=[],CQ={};
+function buildComp(cp){CP=Array.isArray(cp)?cp:[];CQ={};CP.forEach(pg=>pg.q.forEach(q=>{q.id=pg.p+'|'+q.n;q.p=pg.p;CQ[q.id]=q}))}
+const cst=id=>(S.comp||{})[id]||null;
+function markComp(id,ok){S.comp=S.comp||{};const o=S.comp[id]||{s:0,c:0,w:0,t:0};o.s=ok?1:-1;ok?o.c++:o.w++;o.t=Date.now();S.comp[id]=o;save()}
+const compNg=()=>Object.keys(CQ).filter(id=>(cst(id)||{}).s===-1);
+function renderComp(){
+  const ng=compNg();
+  $('#cp-ng').innerHTML=ng.length?`<button class="sunb" id="cp-ngb" style="width:100%">×の問題だけ復習（全プリントから ${ng.length}問）</button>`:'';
+  if(ng.length)$('#cp-ngb').onclick=()=>compMenu(null,ng);
+  $('#cp-list').innerHTML=CP.length?CP.map((pg,i)=>{const ids=pg.q.map(q=>q.id);const ok=ids.filter(id=>(cst(id)||{}).s===1).length,bad=ids.filter(id=>(cst(id)||{}).s===-1).length;
+    return `<button class="cprint" data-i="${i}"><div><b>プリント${pg.p}</b><span class="small mute">${esc(pg.t)}</span></div><div class="n">${ids.length}問<br>○${ok}${bad?` ×${bad}`:''}</div></button>`}).join(''):'<p class="mute small">プリントのデータを読み込めへんかった。</p>';
+  $('#cp-list').querySelectorAll('.cprint').forEach(b=>b.onclick=()=>{const pg=CP[+b.dataset.i];compMenu(pg,pg.q.map(q=>q.id))})}
+$('#h-comp').onclick=()=>go('comp');
+function compMenu(pg,ids){
+  const ng=ids.filter(id=>(cst(id)||{}).s===-1);let only=false;
+  const title=pg?`プリント${pg.p}`:'×の問題';
+  modal(`<h2 style="margin-top:0">${esc(title)}</h2>${pg?`<p class="small mute" style="margin-top:-6px">${esc(pg.t)}</p>`:''}
+    ${pg&&ng.length?`<div class="chips" style="margin-bottom:12px"><button class="chip on" id="cm-all">全部 ${ids.length}問</button><button class="chip" id="cm-ng">×だけ ${ng.length}問</button></div>`:''}
+    <div class="modes">
+      <button class="pri" id="cm-card"><span>カードで答え合わせ</span><small style="font-weight:500;font-size:13px">1問ずつ。紙に書いてからタップで答えを見る</small></button>
+      <button class="pri" id="cm-list"><span>一覧で白紙練習</span><small style="font-weight:500;font-size:13px">問題を一覧で見ながら紙に書いて、最後に答え合わせ</small></button>
+      <button class="ghost" id="cm-print"><span>印刷用を出す</span><small style="font-weight:500;font-size:13px">問題と解答のプリント。共有→プリントやPDF保存に</small></button>
+    </div><button class="ghost" id="cm-x" style="width:100%;margin-top:10px">閉じる</button>`,ov=>{
+    const cur=()=>only?ng:ids;
+    const a=ov.querySelector('#cm-all'),n=ov.querySelector('#cm-ng');
+    if(a){a.onclick=()=>{only=false;a.classList.add('on');n.classList.remove('on')};n.onclick=()=>{only=true;n.classList.add('on');a.classList.remove('on')}}
+    ov.querySelector('#cm-card').onclick=()=>{closeM();startComp('comp',cur())};
+    ov.querySelector('#cm-list').onclick=()=>{closeM();startComp('complist',cur())};
+    ov.querySelector('#cm-print').onclick=()=>{closeM();showPrint(title+(only?'（×だけ）':''),pg?pg.t:'',cur())};
+    ov.querySelector('#cm-x').onclick=closeM})}
+function startComp(mode,src){if(!src||!src.length)return;
+  const ids=mode==='comp'?[...src]:[...src];
+  sess={mode,ids,src:[...src],i:0,ok:0,ng:0,flip:false,answered:false,t0:Date.now(),res:{},open:{}};lastAct=Date.now();
+  go('study');renderStudy()}
+const chkTag=q=>q.c?'<div><span class="chk">要確認：Claudeが作った答え</span></div>':'';
+function compAnsHtml(q){return `<div class="tl">${esc(q.a)}</div>${(q.alt||[]).map(x=>`<div class="alt">別の言い方：${esc(x)}</div>`).join('')}${chkTag(q)}`}
+function renderCompCard(){const s=sess,q=CQ[s.ids[s.i]];
+  $('#st-info').textContent=`${s.i+1} / ${s.ids.length}`;$('#st-prog').style.width=(s.i/s.ids.length*100)+'%';
+  const B=$('#st-body');
+  B.innerHTML=`<div class="flash cq" style="cursor:default;align-items:stretch;text-align:left"><div class="les-t">プリント${q.p}　${esc(q.n)}</div><div class="ja">${esc(q.j)}</div>${q.h?`<div><span class="hint">${esc(q.h)}</span></div>`:''}
+    ${s.flip?`<div style="border-top:2px dashed var(--line);margin-top:14px;padding-top:6px">${compAnsHtml(q)}</div>`:'<div class="hint" style="border:0;background:none;padding:0;margin-top:14px;font-weight:500;color:var(--mute)">紙に書いたら、下のボタンで答えを見よう</div>'}</div>
+    ${s.flip?`<div class="big2"><button class="ngb" id="k-ng">× まちがえた</button><button class="okb" id="k-ok">○ 書けた</button></div><div class="row" style="justify-content:center;margin-top:12px"><button class="ghost" id="k-sp">発音を聞く</button></div>`:'<button class="pri" id="k-show" style="width:100%;min-height:56px;font-size:18px">答えを見る</button>'}`;
+  if(!s.flip){$('#k-show').onclick=()=>{hideMiss();s.flip=true;renderStudy()};return}
+  $('#k-sp').onclick=()=>speak(q.a.split(' — ')[0]);
+  const nx=ok=>{hideMiss();ok?s.ok++:s.ng++;markComp(q.id,ok);if(!ok){toast(`さっきの問題：${cst(q.id).w}回目のまちがい`,1500);missToast=true}s.i++;s.flip=false;renderStudy()};
+  $('#k-ng').onclick=()=>nx(false);$('#k-ok').onclick=()=>nx(true)}
+function renderCompList(){const s=sess;const all=Object.keys(s.open).length>=s.ids.length;
+  const done=Object.keys(s.res).length;$('#st-info').textContent=`${done} / ${s.ids.length} 答え合わせ済み`;$('#st-prog').style.width=(done/s.ids.length*100)+'%';
+  $('#st-body').innerHTML=`<p class="small mute">紙に番号と答えを書いてな。書けたら答えを開いて、○か×を付けよう。</p>
+    <button class="ghost" id="cl-all" style="width:100%">${all?'答えを全部かくす':'答えを全部ひらく'}</button>
+    <div>${s.ids.map((id,i)=>{const q=CQ[id],r=s.res[id];return `<div class="citem ${r===true?'ok':r===false?'ng':''}"><div class="no">${i+1}. プリント${q.p} ${esc(q.n)}</div><div class="ja">${esc(q.j)}</div>${q.h?`<span class="small mute">（${esc(q.h)}）</span>`:''}
+      ${s.open[id]?`<div class="cq">${compAnsHtml(q)}</div><div class="row"><button class="${r===false?'ngb':'ghost'}" data-ng="${i}">× まちがえた</button><button class="${r===true?'okb':'ghost'}" data-ok="${i}">○ 書けた</button></div>`:`<div class="row"><button class="ghost" data-op="${i}">答えを見る</button></div>`}</div>`}).join('')}</div>
+    <button class="pri" id="cl-end" style="width:100%;margin-top:16px;min-height:56px">おわる</button>`;
+  const B=$('#st-body');
+  $('#cl-all').onclick=()=>{if(all)s.open={};else s.ids.forEach(id=>s.open[id]=1);renderCompList()};
+  B.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{s.open[s.ids[+b.dataset.op]]=1;renderCompList()});
+  const set=(i,ok)=>{const id=s.ids[i];if(s.res[id]===ok)return;if(s.res[id]!==undefined){s.res[id]?s.ok--:s.ng--;const o=S.comp[id];if(o){s.res[id]?o.c--:o.w--}}
+    s.res[id]=ok;ok?s.ok++:s.ng++;markComp(id,ok);const y=window.scrollY;renderCompList();window.scrollTo(0,y)};
+  B.querySelectorAll('[data-ng]').forEach(b=>b.onclick=()=>set(+b.dataset.ng,false));
+  B.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>set(+b.dataset.ok,true));
+  $('#cl-end').onclick=()=>endSession(false)}
+function showPrint(title,sub,ids){
+  const qs=ids.map(id=>CQ[id]);
+  const html=`<div class="psheet"><h3>RiriLog 作文練習　${esc(title)}</h3><div class="sub">${esc(sub)}　　名前：＿＿＿＿＿＿　日付：＿＿＿＿＿</div>
+    ${qs.map((q,i)=>`<p class="pi">${i+1}. ${esc(q.j)}${q.h?`（${esc(q.h)}）`:''}</p><div class="ln"></div>`).join('')}
+    <div class="brk"><h3>解答　${esc(title)}</h3>${qs.map((q,i)=>`<p class="pa">${i+1}. <b>${esc(q.a)}</b>${(q.alt||[]).map(x=>`<br>　別の言い方：${esc(x)}`).join('')}${q.c?'　※要確認':''}</p>`).join('')}</div></div>`;
+  $('#printarea').innerHTML=html;
+  modal(`<div class="row" style="justify-content:space-between;margin-bottom:10px"><button class="pri" id="pr-go">印刷・PDF保存</button><button class="ghost" id="pr-x">閉じる</button></div><div style="max-height:62vh;overflow:auto;border:2px solid var(--line);border-radius:12px">${html}</div>`,ov=>{
+    ov.querySelector('#pr-go').onclick=()=>{try{window.print()}catch(e){toast('この画面からは印刷できへんみたい。Safariで開いてみてな')}};ov.querySelector('#pr-x').onclick=closeM})}
+
 /* ---- boot ---- */
 let RAW=[];
-Promise.all([fetch('vocab.json').then(r=>r.json()),fetch('rewards.json').then(r=>r.ok?r.json():[]).catch(()=>[])]).then(([raw,rw])=>{
+Promise.all([fetch('vocab.json').then(r=>r.json()),fetch('rewards.json').then(r=>r.ok?r.json():[]).catch(()=>[]),fetch('comp.json').then(r=>r.ok?r.json():[]).catch(()=>[])]).then(([raw,rw,cp])=>{
+  buildComp(cp);
   RAW=raw;FILE_REWARDS=Array.isArray(rw)?rw.filter(r=>r&&r.name&&r.cost>0):[];buildData(RAW);renderHome()
 }).catch(()=>{$('#bubble').textContent='単語データを読み込めへんかった。ページを開き直してみてな。'});
 }
